@@ -22,7 +22,7 @@ sqlplus / as sysdba "@db/create_app_user.sql"
 .\start.cmd
 ```
 
-처음 한 번 DB 비밀번호를 입력하면 준비가 끝난 뒤 브라우저가 열립니다. 이미 켜져 있는 서버는 그대로 둡니다. 따로 켜려면 터미널 두 개에서 `.\backend\run-oracle.cmd`와 `cd frontend; npm.cmd run dev`를 각각 실행합니다.
+`spring` 창(백엔드)이 먼저 켜지고, 준비가 끝나면 `next` 창(프런트)과 브라우저가 열립니다. DB 비밀번호는 처음 한 번만 `spring` 창에 입력합니다. 끌 때는 두 창을 닫습니다. 이미 켜져 있는 서버는 그대로 둡니다. 따로 켜려면 터미널 두 개에서 `.\backend\run-oracle.cmd`, `.\frontend\run-next.cmd` 순서로 실행합니다. 이 방법은 새 창을 띄우지 않습니다.
 
 http://localhost:3000 으로 접속합니다. 주소 설정을 바꾸려면 `frontend/.env.example`을 `.env.local`로 복사해 고칩니다.
 
