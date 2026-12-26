@@ -31,8 +31,7 @@ export default function Header() {
     <header className={styles.header}>
       <div className={`wrap ${styles.bar}`}>
         <Link href="/" className={styles.logo} onClick={close}>
-          <Image src="/brand/moneycomics.jpg" alt="" width={40} height={40} />
-          머니코믹스
+          <Image src="/brand/logo.svg" alt="머니코믹스" width={188} height={42} loading="eager" />
         </Link>
         <div id="site-menu" className={open ? `${styles.menu} ${styles.open}` : styles.menu}>
           <Suspense fallback={<NavView onNavigate={close} />}><SiteNav onNavigate={close} /></Suspense>
