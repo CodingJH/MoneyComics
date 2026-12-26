@@ -86,9 +86,13 @@ export default async function Watch({ params, searchParams }: PageProps<"/videos
               <h2><Link href={`/videos?program=${list}`}><PlaylistIcon size={22} />{playlist.program.name}</Link></h2>
               {index >= 0 && <span>{index + 1} / {playlist.videos.length}</span>}
             </div>
-            {upNext && <AutoNextToggle />}
-            {previous && <Link className={styles.step} href={videoPath(previous.youtubeId, list)} aria-label="이전 영상" title="이전 영상"><LeftIcon /><LinkPending /></Link>}
-            {next && <Link className={styles.step} href={videoPath(next.youtubeId, list)} aria-label="다음 영상" title="다음 영상"><RightIcon /><LinkPending /></Link>}
+            <div className={styles.controls}>
+              {upNext && <AutoNextToggle />}
+              <div className={styles.steps}>
+                {previous && <Link className={styles.step} href={videoPath(previous.youtubeId, list)} aria-label="이전 영상" title="이전 영상"><LeftIcon /><LinkPending /></Link>}
+                {next && <Link className={styles.step} href={videoPath(next.youtubeId, list)} aria-label="다음 영상" title="다음 영상"><RightIcon /><LinkPending /></Link>}
+              </div>
+            </div>
           </div>
           <ScrollPanel label="재생목록" current={video.youtubeId} className={styles.list}>
             {playlist.videos.map((v) => <VideoCard key={v.youtubeId} video={v} layout="row" list={list} current={v.youtubeId === video.youtubeId} />)}
