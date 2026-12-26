@@ -10,8 +10,9 @@ export const NAV = [
   { href: "/#contact", label: "제휴 문의" },
 ];
 
-export const videoPath = (id: string) => `/videos/${id}`;
+export const videoPath = (id: string, list?: string) => `/videos/${id}${list ? `?list=${encodeURIComponent(list)}` : ""}`;
 export const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+export const shareUrl = (id: string) => `https://youtu.be/${id}`;
 export const thumbUrl = (id: string) => `https://i.ytimg.com/vi/${id}/hq720.jpg`;
 
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeZone: "Asia/Seoul" });

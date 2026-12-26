@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import LinkPending from "@/components/LinkPending";
 import VideoCard from "@/components/VideoCard";
 import cards from "@/components/VideoCard.module.css";
 import { getPrograms, getVideos, type VideoType } from "@/lib/api";
@@ -72,12 +73,12 @@ export default async function Videos({ searchParams }: PageProps<"/videos">) {
       <div className={styles.filters}>
         <nav aria-label="영상 종류" className={styles.chips}>
           {TYPES.map((t) => (
-            <Link key={t.value} href={hrefFor(state, { type: t.value })} aria-current={t.value === state.type || undefined}>{t.label}</Link>
+            <Link key={t.value} href={hrefFor(state, { type: t.value })} aria-current={t.value === state.type || undefined}>{t.label}<LinkPending /></Link>
           ))}
         </nav>
         <nav aria-label="정렬" className={styles.sorts}>
           {SORTS.map((s) => (
-            <Link key={s.value} href={hrefFor(state, { sort: s.value })} aria-current={s.value === state.sort || undefined}>{s.label}</Link>
+            <Link key={s.value} href={hrefFor(state, { sort: s.value })} aria-current={s.value === state.sort || undefined}>{s.label}<LinkPending /></Link>
           ))}
         </nav>
       </div>
@@ -88,14 +89,14 @@ export default async function Videos({ searchParams }: PageProps<"/videos">) {
             href={hrefFor(state, { program: p.playlistId === state.program ? "" : p.playlistId })}
             aria-current={p.playlistId === state.program || undefined}
           >
-            {p.name}
+            {p.name}<LinkPending />
           </Link>
         ))}
       </nav>
 
       {result.items.length ? (
         <div className={tall ? cards.shorts : cards.grid}>
-          {result.items.map((v) => <VideoCard key={v.youtubeId} video={v} layout={tall ? "tall" : "card"} />)}
+          {result.items.map((v) => <VideoCard key={v.youtubeId} video={v} layout={tall ? "tall" : "card"} list={program?.playlistId} />)}
         </div>
       ) : (
         <div className={styles.empty}>
@@ -106,9 +107,9 @@ export default async function Videos({ searchParams }: PageProps<"/videos">) {
 
       {pages > 1 && (
         <nav aria-label="페이지" className={styles.pager}>
-          {state.page > 1 && <Link className="button" href={hrefFor(state, { page: Math.min(state.page - 1, pages) })}>이전</Link>}
+          {state.page > 1 && <Link className="button" href={hrefFor(state, { page: Math.min(state.page - 1, pages) })}>이전<LinkPending /></Link>}
           <span>{state.page} / {pages}</span>
-          {state.page < pages && <Link className="button" href={hrefFor(state, { page: state.page + 1 })}>다음</Link>}
+          {state.page < pages && <Link className="button" href={hrefFor(state, { page: state.page + 1 })}>다음<LinkPending /></Link>}
         </nav>
       )}
     </div>

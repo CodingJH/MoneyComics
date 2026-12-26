@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="ko" data-scroll-behavior="smooth">
       <body>
         <a className="skip" href="#main">본문 바로가기</a>
+        <div className="progress" aria-hidden="true" />
         <Header />
         <main id="main">{children}</main>
         <Footer />

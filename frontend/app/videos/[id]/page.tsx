@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import CopyLink from "@/components/CopyLink";
+import Description from "@/components/Description";
+import LinkPending from "@/components/LinkPending";
 import Player from "@/components/Player";
+import ScrollPanel from "@/components/ScrollPanel";
+import TheaterToggle from "@/components/TheaterToggle";
 import VideoCard from "@/components/VideoCard";
-import cards from "@/components/VideoCard.module.css";
-import { getChannel, getRelated, getVideo } from "@/lib/api";
+import { ExternalIcon, LeftIcon, PlaylistIcon, RightIcon } from "@/components/icons";
+import { getChannel, getPrograms, getRelated, getVideo, getVideos } from "@/lib/api";
 import { formatDate, formatViews, SUBSCRIBE_URL, thumbUrl, videoPath, watchUrl } from "@/lib/site";
 import styles from "./watch.module.css";
 
@@ -22,11 +28,22 @@ export async function generateMetadata({ params }: PageProps<"/videos/[id]">): P
   };
 }
 
-export default async function Watch({ params }: PageProps<"/videos/[id]">) {
+/** ?list= 로 들어오면 그 프로그램을 재생목록으로 보여 준다. */
+async function getPlaylist(list: string | string[] | undefined) {
+  if (typeof list !== "string" || !list) return null;
+  const program = (await getPrograms()).find((p) => p.playlistId === list);
+  return program ? { program, videos: (await getVideos({ program: list, size: 48 })).items } : null;
+}
+
+export default async function Watch({ params, searchParams }: PageProps<"/videos/[id]">) {
   const video = await getVideo((await params).id);
   if (!video) notFound();
-  const [channel, related] = await Promise.all([getChannel(), getRelated(video.youtubeId)]);
+  const [channel, related, playlist] = await Promise.all([getChannel(), getRelated(video.youtubeId), getPlaylist((await searchParams).list)]);
   const shorts = video.type === "SHORTS";
+  const list = playlist?.program.playlistId;
+  const index = playlist?.videos.findIndex((v) => v.youtubeId === video.youtubeId) ?? -1;
+  const previous = index > 0 ? playlist?.videos[index - 1] : undefined;
+  const next = index >= 0 ? playlist?.videos[index + 1] : undefined;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -40,33 +57,45 @@ export default async function Watch({ params }: PageProps<"/videos/[id]">) {
   };
 
   return (
-    <div className={`wrap ${styles.layout}`}>
+    <div className={`wrap ${styles.layout}`} data-shorts={shorts || undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <article>
-        <Player key={video.youtubeId} id={video.youtubeId} title={video.title} tall={shorts} />
+      <div className={styles.stage}>
+        <Player key={video.youtubeId} id={video.youtubeId} title={video.title} tall={shorts} autoStart />
+      </div>
+      <article className={styles.info}>
         <h1>{video.title}</h1>
         <div className={styles.owner}>
           <Image src="/brand/moneycomics.jpg" alt="" width={44} height={44} />
           <p><strong>{channel.name}</strong><span>구독자 {channel.subscribers}명</span></p>
           <a className="button red" href={SUBSCRIBE_URL} target="_blank" rel="noreferrer">구독</a>
-          <a className="button" href={watchUrl(video.youtubeId)} target="_blank" rel="noreferrer">유튜브에서 열기</a>
-        </div>
-        <div className={styles.description}>
-          <strong>조회수 {formatViews(video.views)} · {formatDate(video.publishedAt)}</strong>
-          {video.description && (
-            <details>
-              <summary>영상 설명 보기</summary>
-              <p>{video.description}</p>
-            </details>
-          )}
-        </div>
-      </article>
-      {related.length > 0 && (
-        <aside>
-          <h2>{shorts ? "다른 쇼츠" : "다음에 볼 영상"}</h2>
-          <div className={shorts ? cards.shorts : styles.list}>
-            {related.map((v) => <VideoCard key={v.youtubeId} video={v} layout={shorts ? "tall" : "row"} />)}
+          <div className={styles.tools}>
+            {!shorts && <TheaterToggle className={`button ${styles.theater}`} />}
+            <CopyLink id={video.youtubeId} className="button" />
+            <a className="button" href={watchUrl(video.youtubeId)} target="_blank" rel="noreferrer"><ExternalIcon />유튜브에서 열기</a>
           </div>
+        </div>
+        <Description key={video.youtubeId} heading={`조회수 ${formatViews(video.views)} · ${formatDate(video.publishedAt)}`} text={video.description} />
+      </article>
+      {playlist ? (
+        <aside className={styles.side}>
+          <div className={styles.head}>
+            <div>
+              <h2><Link href={`/videos?program=${list}`}><PlaylistIcon size={22} />{playlist.program.name}</Link></h2>
+              {index >= 0 && <span>{index + 1} / {playlist.videos.length}</span>}
+            </div>
+            {previous && <Link className={styles.step} href={videoPath(previous.youtubeId, list)} aria-label="이전 영상" title="이전 영상"><LeftIcon /><LinkPending /></Link>}
+            {next && <Link className={styles.step} href={videoPath(next.youtubeId, list)} aria-label="다음 영상" title="다음 영상"><RightIcon /><LinkPending /></Link>}
+          </div>
+          <ScrollPanel label="재생목록" current={video.youtubeId} className={styles.list}>
+            {playlist.videos.map((v) => <VideoCard key={v.youtubeId} video={v} layout="row" list={list} current={v.youtubeId === video.youtubeId} />)}
+          </ScrollPanel>
+        </aside>
+      ) : related.length > 0 && (
+        <aside className={styles.side}>
+          <div className={styles.head}><h2>{shorts ? "다른 쇼츠" : "다음에 볼 영상"}</h2></div>
+          <ScrollPanel label={shorts ? "다른 쇼츠" : "다음에 볼 영상"} current={video.youtubeId} className={shorts ? `${styles.list} ${styles.two}` : styles.list}>
+            {related.map((v) => <VideoCard key={v.youtubeId} video={v} layout={shorts ? "tall" : "row"} />)}
+          </ScrollPanel>
         </aside>
       )}
     </div>

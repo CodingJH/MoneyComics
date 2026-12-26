@@ -1,11 +1,11 @@
 "use client";
 
-import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { NAV, SUBSCRIBE_URL } from "@/lib/site";
-import { CloseIcon, MenuIcon, SearchIcon } from "./icons";
+import { Suspense, useEffect, useState } from "react";
+import { SUBSCRIBE_URL } from "@/lib/site";
+import { CloseIcon, MenuIcon } from "./icons";
+import SiteNav, { NavView } from "./SiteNav";
 import styles from "./Header.module.css";
 
 export default function Header() {
@@ -15,7 +15,7 @@ export default function Header() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const desktop = window.matchMedia("(min-width: 1101px)");
+    const desktop = window.matchMedia("(min-width: 1201px)");
     const onDesktop = () => desktop.matches && setOpen(false);
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
@@ -35,13 +35,7 @@ export default function Header() {
           머니코믹스
         </Link>
         <div id="site-menu" className={open ? `${styles.menu} ${styles.open}` : styles.menu}>
-          <nav aria-label="주 메뉴" className={styles.nav}>
-            {NAV.map((item) => <Link key={item.href} href={item.href} onClick={close}>{item.label}</Link>)}
-          </nav>
-          <Form action="/videos" className={styles.search} role="search" onSubmit={close}>
-            <input type="search" name="q" placeholder="영상 검색" aria-label="영상 제목 검색" required />
-            <button type="submit" aria-label="검색"><SearchIcon /></button>
-          </Form>
+          <Suspense fallback={<NavView onNavigate={close} />}><SiteNav onNavigate={close} /></Suspense>
         </div>
         <a className={styles.subscribe} href={SUBSCRIBE_URL} target="_blank" rel="noreferrer">구독</a>
         <button

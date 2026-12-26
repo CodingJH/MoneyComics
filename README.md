@@ -50,9 +50,10 @@ sqlplus / as sysdba "@db/create_app_user.sql"
 
 | 화면 | 내용 |
 |---|---|
-| `/` | 최신 영상 바로 재생, 새 영상, 쇼츠, 프로그램, 인기, 라이브, 제휴 문의 |
+| `/` | 최신 영상(그 자리에서 재생), 새 영상, 쇼츠, 프로그램(모두 재생), 인기, 라이브, 제휴 문의 |
 | `/videos?q=&type=&program=&sort=&page=` | 검색, 유형(video, shorts, live), 프로그램, 정렬(popular), 페이지 |
-| `/videos/{id}` | 재생, 설명, 다음에 볼 영상 |
+| `/videos/{id}` | 재생(크게 보기: T), 설명, 다음에 볼 영상 |
+| `/videos/{id}?list={재생목록 ID}` | 프로그램을 재생목록으로 이어 보기 |
 
 | API | 내용 |
 |---|---|

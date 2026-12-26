@@ -1,7 +1,8 @@
 .page { padding-top: clamp(20px, 3vw, 44px); }
 .page h1 { font-size: clamp(30px, 3.6vw, 52px); font-weight: 800; }
 .count { margin-top: 6px; color: var(--sub); }
-.filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-top: 24px; }
+/* 유튜브처럼 목록을 내려도 종류와 정렬을 바로 바꿀 수 있다. */
+.filters { position: sticky; top: var(--header); z-index: 10; padding-block: 8px; background: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-top: 16px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); }
 .chips a { flex: none; padding: 8px 16px; border-radius: 10px; background: var(--mist); font-weight: 600; font-size: 15px; }
 .chips a:hover { background: var(--line); }
@@ -11,6 +12,7 @@
 .programs a[aria-current] { background: var(--green); color: var(--ink); box-shadow: none; }
 .sorts { display: flex; gap: 18px; color: var(--sub); font-size: 15px; }
 .sorts a { padding-block: 8px; }
+.sorts a:hover { color: var(--ink); }
 .sorts a[aria-current] { color: var(--ink); font-weight: 700; }
 .empty { display: grid; justify-items: start; gap: 24px; padding-block: 48px; font-size: 19px; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 56px; font-weight: 600; }

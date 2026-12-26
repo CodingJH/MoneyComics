@@ -1,5 +1,5 @@
 .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: clamp(28px, 4vw, 64px); align-items: center; padding-top: clamp(16px, 2.6vw, 40px); }
-.intro h1 { font-size: clamp(36px, 4.3vw, 64px); font-weight: 800; line-height: 1.2; letter-spacing: -0.05em; }
+.intro h1 { font-size: clamp(36px, 4.1vw, 92px); font-weight: 800; line-height: 1.2; letter-spacing: -0.05em; }
 .intro mark { display: inline-block; padding: 0 .12em; border-radius: .16em; background: var(--green); color: inherit; line-height: 1.12; }
 .lead { max-width: 28em; margin-top: 18px; color: var(--sub); font-size: 18px; }
 .channel { display: flex; align-items: center; gap: 14px; margin-top: 28px; }
@@ -7,20 +7,25 @@
 .channel strong { display: block; font-size: 18px; line-height: 1.4; }
 .channel span { color: var(--sub); font-size: 15px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.featured > a { display: block; margin-top: 14px; }
+.featured > a { display: block; width: fit-content; margin-top: 14px; }
 .featured strong { display: block; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.4; letter-spacing: -0.02em; }
-.featured a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.featured a span { color: var(--sub); font-size: 15px; }
+.featured > a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.featured strong + span { color: var(--sub); font-size: 15px; }
 
 /* 재생목록처럼 썸네일 뒤에 카드가 겹쳐 보인다. */
 .programs { margin-top: var(--section); padding-block: clamp(48px, 5vw, 80px); background: var(--mist); }
 .programs ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 20px; }
-.programs li a { display: block; }
 .cover { position: relative; display: block; aspect-ratio: 16 / 9; margin-top: 12px; margin-bottom: 14px; border-radius: 14px; background: var(--ink); }
 .cover::before, .cover::after { content: ""; position: absolute; z-index: 0; left: 4%; right: 4%; top: -6px; height: 40px; border-radius: 12px; background: #9fb3a1; }
 .cover::before { left: 8%; right: 8%; top: -12px; background: #c9d6ca; }
 .cover img { z-index: 1; object-fit: cover; border-radius: 14px; }
-.programs a:hover .cover { outline: 4px solid var(--green); }
+.playAll { position: absolute; z-index: 2; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; background: rgb(0 0 0 / .62); color: #fff; font-weight: 700; opacity: 0; transition: opacity .15s; }
+.cover:focus-visible .playAll { opacity: 1; }
+@media (hover: hover) { .cover:hover .playAll { opacity: 1; } }
+.program { display: block; width: fit-content; }
+.program:hover strong, .program:hover .all { text-decoration: underline; text-underline-offset: 4px; }
+.program .all { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--sub); font-size: 14.5px; font-weight: 600; }
+.program:hover .all { color: var(--ink); }
 .programs strong { display: block; font-size: 20px; line-height: 1.4; letter-spacing: -0.03em; }
 .programs strong + span { color: var(--sub); font-size: 15px; }
 
@@ -37,7 +42,7 @@
   .intro h1 { font-size: 34px; }
   .lead { margin-top: 12px; font-size: 16.5px; }
   .channel { margin-top: 20px; }
-  .actions a { flex: 1; }
+  .actions a { flex: 1; padding-inline: 14px; }
   .programs ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
   .programs strong { font-size: 17px; }
 }

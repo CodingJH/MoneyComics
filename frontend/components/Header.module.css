@@ -3,21 +3,24 @@
 .logo { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 800; letter-spacing: -0.05em; white-space: nowrap; }
 .logo img { border-radius: 50%; }
 .menu { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 32px; }
-.nav { display: flex; gap: clamp(18px, 2vw, 32px); font-weight: 600; white-space: nowrap; }
-.nav a { padding-block: 10px; }
-.nav a:hover { text-decoration: underline; text-decoration-color: var(--green); text-decoration-thickness: 4px; text-underline-offset: 6px; }
-.search { display: flex; width: min(380px, 100%); border: 1px solid #c9d0ca; border-radius: 999px; overflow: hidden; }
+.nav { display: flex; gap: 4px; font-weight: 600; white-space: nowrap; }
+.nav a { display: flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 12px; }
+.nav a:hover { background: var(--mist); }
+.nav a svg { color: var(--sub); }
+.nav a:hover svg, .nav a[aria-current] svg { color: var(--red); }
+.nav a[aria-current] { font-weight: 800; }
+.search { display: flex; width: min(380px, 100%); border: 1px solid #c9d0ca; border-radius: 999px; }
 .search:focus-within { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .search input { flex: 1; min-width: 0; height: 42px; padding: 0 0 0 20px; border: 0; background: none; outline: none; }
 .search input::placeholder { color: var(--sub); }
-.search button { display: grid; place-items: center; width: 58px; border: 0; background: var(--mist); cursor: pointer; }
+.search button { border-radius: 0 999px 999px 0; display: grid; place-items: center; width: 58px; border: 0; background: var(--mist); cursor: pointer; }
 .search button:hover { background: var(--line); }
 .search button:focus-visible { outline-offset: -4px; border-radius: 0 999px 999px 0; }
 .subscribe { padding: 9px 20px; border-radius: 999px; background: var(--red); color: #fff; font-weight: 700; white-space: nowrap; }
 .subscribe:hover { background: var(--red-dark); }
 .toggle { display: none; }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .bar { gap: 10px; }
   .logo { margin-right: auto; }
   .toggle { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; cursor: pointer; }
@@ -29,5 +32,7 @@
   }
   .open .search { width: 100%; flex: none; }
   .open .search input { height: 50px; font-size: 17px; }
-  .open .nav { flex-direction: column; gap: 6px; font-size: 27px; font-weight: 800; letter-spacing: -0.035em; }
+  .open .nav { flex-direction: column; gap: 4px; margin-inline: -13px; font-size: 21px; font-weight: 700; letter-spacing: -0.03em; }
+  .open .nav a { gap: 16px; min-height: 56px; }
+  .open .nav svg { width: 26px; height: 26px; }
 }

@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api")
 class ContentController {
 
-	private static final int RELATED_LIMIT = 12;
+	private static final int RELATED_LIMIT = 20;
 
 	private final ContentRepository repository;
 

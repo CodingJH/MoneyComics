@@ -1,16 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { thumbUrl } from "@/lib/site";
 import { PlayIcon } from "./icons";
 import styles from "./Player.module.css";
 
-type Props = { id: string; title: string; tall?: boolean };
+type Props = { id: string; title: string; tall?: boolean; autoStart?: boolean };
 
-/** 누르기 전에는 썸네일만 보여 준다. 유튜브 플레이어는 무거워서 재생할 때 불러온다. */
-export default function Player({ id, title, tall = false }: Props) {
+/**
+ * autoStart: 사이트에서 영상을 눌러 들어오면 바로 재생한다. 없으면 누를 때까지 썸네일을 보여 준다.
+ * 주소로 직접 들어온 경우에는 브라우저가 소리 나는 자동 재생을 막으므로 썸네일을 먼저 보여 준다.
+ */
+export default function Player({ id, title, tall = false, autoStart = false }: Props) {
   const [playing, setPlaying] = useState(false);
+  useEffect(() => { if (autoStart && navigator.userActivation?.hasBeenActive) setPlaying(true); }, [autoStart]);
   const className = tall ? `${styles.player} ${styles.tall}` : styles.player;
 
   if (playing) {
@@ -28,7 +32,7 @@ export default function Player({ id, title, tall = false }: Props) {
   }
   return (
     <button type="button" className={className} onClick={() => setPlaying(true)} aria-label={`${title} 재생`}>
-      <Image src={thumbUrl(id)} alt="" fill preload sizes="(max-width: 1000px) 100vw, 900px" />
+      <Image src={thumbUrl(id)} alt="" fill preload sizes="(max-width: 1000px) 100vw, 75vw" />
       <span className={styles.play}><PlayIcon size={38} /></span>
     </button>
   );

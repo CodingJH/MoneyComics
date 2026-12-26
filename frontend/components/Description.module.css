@@ -1,0 +1,7 @@
+.box { margin-top: 18px; padding: 16px 20px; border-radius: 14px; background: var(--mist); font-size: 15px; }
+.box p { margin-top: 6px; white-space: pre-line; }
+.box a { color: #0a58ca; }
+.box a:hover { text-decoration: underline; }
+.short { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.box button { min-height: 36px; margin-top: 4px; padding: 0; border: 0; background: none; font-weight: 700; cursor: pointer; }
+.box button:hover { text-decoration: underline; text-underline-offset: 4px; }

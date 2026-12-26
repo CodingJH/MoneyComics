@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import LinkPending from "@/components/LinkPending";
 import Player from "@/components/Player";
+import Shelf from "@/components/Shelf";
 import VideoCard from "@/components/VideoCard";
 import cards from "@/components/VideoCard.module.css";
+import { ExternalIcon, PlayIcon, PlaylistIcon } from "@/components/icons";
 import { getChannel, getPrograms, getVideos } from "@/lib/api";
 import { formatViews, SUBSCRIBE_URL, thumbUrl, timeAgo, videoPath } from "@/lib/site";
 import styles from "./page.module.css";
@@ -17,7 +20,7 @@ export default async function Home() {
     getChannel(),
     getPrograms(),
     getVideos({ type: "VIDEO", size: 9 }),
-    getVideos({ type: "SHORTS", size: 6 }),
+    getVideos({ type: "SHORTS", size: 12 }),
     getVideos({ type: "LIVE", size: 4 }),
     getVideos({ type: "VIDEO", sort: "POPULAR", size: 8 }),
   ]);
@@ -37,16 +40,17 @@ export default async function Home() {
             </p>
           </div>
           <div className={styles.actions}>
-            <a className="button red" href={SUBSCRIBE_URL} target="_blank" rel="noreferrer">유튜브에서 구독</a>
+            <a className="button red" href={SUBSCRIBE_URL} target="_blank" rel="noreferrer">유튜브에서 구독<ExternalIcon /></a>
             <Link className="button" href="/videos">전체 영상</Link>
           </div>
         </div>
         {featured && (
           <div className={styles.featured}>
-            <Player id={featured.youtubeId} title={featured.title} />
+            <Player key={featured.youtubeId} id={featured.youtubeId} title={featured.title} />
             <Link href={videoPath(featured.youtubeId)}>
               <strong>{featured.title}</strong>
               <span>최신 영상 · 조회수 {formatViews(featured.views)} · {timeAgo(featured.publishedAt)}</span>
+              <LinkPending />
             </Link>
           </div>
         )}
@@ -66,7 +70,7 @@ export default async function Home() {
             <h2 className="title">쇼츠</h2>
             <Link className="more" href="/videos?type=shorts">더 보기</Link>
           </div>
-          <div className={cards.shelf}>{shorts.items.map((v) => <VideoCard key={v.youtubeId} video={v} layout="tall" />)}</div>
+          <Shelf label="쇼츠">{shorts.items.map((v) => <VideoCard key={v.youtubeId} video={v} layout="tall" />)}</Shelf>
         </section>
       )}
 
@@ -76,12 +80,18 @@ export default async function Home() {
           <ul>
             {programs.map((p) => (
               <li key={p.playlistId}>
-                <Link href={`/videos?program=${p.playlistId}`}>
-                  <span className={styles.cover}>
-                    {p.coverVideoId && <Image src={thumbUrl(p.coverVideoId)} alt="" fill sizes="(max-width: 640px) 50vw, 420px" />}
-                  </span>
+                {p.coverVideoId && (
+                  <Link className={styles.cover} href={videoPath(p.coverVideoId, p.playlistId)} aria-label={`${p.name} 모두 재생`}>
+                    <Image src={thumbUrl(p.coverVideoId)} alt="" fill sizes="(max-width: 640px) 50vw, 560px" />
+                    <span className={styles.playAll}><PlayIcon size={20} />모두 재생</span>
+                    <LinkPending />
+                  </Link>
+                )}
+                <Link className={styles.program} href={`/videos?program=${p.playlistId}`}>
                   <strong>{p.name}</strong>
                   <span>{p.description}</span>
+                  <span className={styles.all}><PlaylistIcon size={18} />전체 목록</span>
+                  <LinkPending />
                 </Link>
               </li>
             ))}

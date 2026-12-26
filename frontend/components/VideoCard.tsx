@@ -1,26 +1,45 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Video } from "@/lib/api";
-import { formatDuration, formatViews, thumbUrl, timeAgo, videoPath } from "@/lib/site";
-import { PlayIcon } from "./icons";
+import { formatDuration, formatViews, thumbUrl, timeAgo, videoPath, watchUrl } from "@/lib/site";
+import CopyLink from "./CopyLink";
+import LinkPending from "./LinkPending";
+import { ExternalIcon, PlayIcon } from "./icons";
 import styles from "./VideoCard.module.css";
 
-type Props = { video: Video; layout?: "card" | "tall" | "row" };
+type Props = {
+  video: Video;
+  layout?: "card" | "tall" | "row";
+  /** 재생목록 안에서 볼 때의 재생목록 ID */
+  list?: string;
+  current?: boolean;
+};
 
-export default function VideoCard({ video, layout = "card" }: Props) {
-  const badge = video.type === "LIVE" ? "라이브" : video.durationSec ? formatDuration(video.durationSec) : null;
-  const sizes = layout === "card" ? "(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 400px" : "240px";
+const SIZES = { card: "(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 460px", tall: "640px", row: "200px" };
+
+export default function VideoCard({ video, layout = "card", list, current = false }: Props) {
+  const live = video.type === "LIVE";
+  const badge = live ? "라이브" : video.durationSec ? formatDuration(video.durationSec) : null;
   return (
-    <Link className={`${styles.card} ${styles[layout]}`} href={videoPath(video.youtubeId)}>
-      <span className={styles.thumb}>
-        <Image src={thumbUrl(video.youtubeId)} alt="" fill sizes={layout === "tall" ? "560px" : sizes} />
-        <span className={styles.play}><PlayIcon size={24} /></span>
-        {badge && <span className={video.type === "LIVE" ? `${styles.badge} ${styles.live}` : styles.badge}>{badge}</span>}
-      </span>
-      <span className={styles.text}>
-        <strong>{video.title}</strong>
-        <span className={styles.meta}>조회수 {formatViews(video.views)} · {timeAgo(video.publishedAt)}</span>
-      </span>
-    </Link>
+    <div className={`${styles.card} ${styles[layout]}`} aria-current={current || undefined}>
+      <div className={styles.thumb}>
+        <Image src={thumbUrl(video.youtubeId)} alt="" fill sizes={SIZES[layout]} />
+        <span className={styles.play}><PlayIcon size={layout === "row" ? 20 : 26} /></span>
+        {badge && <span className={live ? `${styles.badge} ${styles.live}` : styles.badge}>{badge}</span>}
+      </div>
+      <div className={styles.text}>
+        <Link className={styles.link} href={videoPath(video.youtubeId, list)} title={video.title}>
+          {video.title}
+          <LinkPending />
+        </Link>
+        <span className={styles.meta}>{current ? "지금 보는 영상" : `조회수 ${formatViews(video.views)} · ${timeAgo(video.publishedAt)}`}</span>
+      </div>
+      {layout !== "row" && (
+        <div className={styles.actions}>
+          <CopyLink id={video.youtubeId} iconOnly />
+          <a href={watchUrl(video.youtubeId)} target="_blank" rel="noreferrer" data-tip="유튜브에서 열기" aria-label="유튜브에서 열기"><ExternalIcon /></a>
+        </div>
+      )}
+    </div>
   );
 }
