@@ -1,0 +1,6 @@
+.footer { padding-block: 56px; }
+.inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px 48px; }
+.name { font-size: 20px; font-weight: 800; letter-spacing: -0.05em; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px 28px; color: var(--sub); }
+.nav a { padding-block: 4px; }
+.nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }

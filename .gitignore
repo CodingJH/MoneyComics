@@ -1,0 +1,21 @@
+# secrets
+.env
+.env.*
+!.env.example
+db/local/
+
+# backend
+backend/target/
+
+# frontend
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# tools
+.claude/
+.idea/
+.vscode/
+.vs/
+*.log

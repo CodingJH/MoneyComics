@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.moneycomics.content.mybatis.ContentMapper">
+
+	<select id="findChannel" resultType="com.moneycomics.content.Channel">
+		SELECT NAME, TAGLINE, URL, CONTACT_EMAIL, SUBSCRIBERS, VIDEO_COUNT,
+		       SINCE_DATE AS SINCE, AS_OF_DATE AS AS_OF
+		  FROM CHANNEL
+		 WHERE CHANNEL_ID = 1
+	</select>
+
+	<select id="findPrograms" resultType="com.moneycomics.content.Program">
+		SELECT PLAYLIST_ID, NAME, DESCRIPTION
+		  FROM PROGRAM
+		 ORDER BY SORT_ORDER
+	</select>
+
+	<select id="findVideos" resultType="com.moneycomics.content.Video">
+		SELECT YOUTUBE_ID, TITLE, PUBLISHED_AT, VIEW_COUNT AS VIEWS, VIDEO_TYPE AS TYPE
+		  FROM VIDEO
+		<where>
+			<if test="q != null and q != ''">
+				AND INSTR(LOWER(TITLE), LOWER(#{q})) > 0
+			</if>
+			<if test="type != null">
+				AND VIDEO_TYPE = #{type}
+			</if>
+		</where>
+		 ORDER BY PUBLISHED_AT DESC, YOUTUBE_ID
+	</select>
+
+	<select id="countChannels" resultType="int">
+		SELECT COUNT(*) FROM CHANNEL
+	</select>
+
+	<insert id="insertChannel">
+		INSERT INTO CHANNEL (NAME, TAGLINE, URL, CONTACT_EMAIL, SUBSCRIBERS, VIDEO_COUNT, SINCE_DATE, AS_OF_DATE)
+		VALUES (#{name}, #{tagline}, #{url}, #{contactEmail}, #{subscribers}, #{videoCount}, #{since}, #{asOf})
+	</insert>
+
+	<insert id="insertProgram">
+		INSERT INTO PROGRAM (PLAYLIST_ID, NAME, DESCRIPTION, SORT_ORDER)
+		VALUES (#{program.playlistId}, #{program.name}, #{program.description}, #{sortOrder})
+	</insert>
+
+	<insert id="insertVideo">
+		INSERT INTO VIDEO (YOUTUBE_ID, TITLE, PUBLISHED_AT, VIEW_COUNT, VIDEO_TYPE)
+		VALUES (#{youtubeId}, #{title}, #{publishedAt}, #{views}, #{type})
+	</insert>
+
+</mapper>

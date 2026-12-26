@@ -1,0 +1,11 @@
+-- Run as SYS from the repository root:  sqlplus / as sysdba "@db/create_app_user.sql"
+-- Creates the MONEYCOMICS application user in FREEPDB1. Fails without changes if it already exists.
+WHENEVER SQLERROR EXIT FAILURE
+SET VERIFY OFF
+ALTER SESSION SET CONTAINER = FREEPDB1;
+ACCEPT app_pw CHAR PROMPT 'New password for MONEYCOMICS: ' HIDE
+CREATE USER MONEYCOMICS IDENTIFIED BY "&app_pw" DEFAULT TABLESPACE USERS QUOTA 200M ON USERS;
+GRANT CREATE SESSION, CREATE TABLE TO MONEYCOMICS;
+UNDEFINE app_pw
+PROMPT MONEYCOMICS user created.
+EXIT

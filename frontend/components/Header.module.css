@@ -1,0 +1,21 @@
+.header { position: sticky; top: 0; z-index: 20; background: #fff; }
+.bar { display: flex; align-items: center; justify-content: space-between; height: var(--header); }
+.logo { font-size: 24px; font-weight: 800; letter-spacing: -0.05em; }
+.nav { display: flex; align-items: center; gap: clamp(24px, 3vw, 48px); font-weight: 600; }
+.nav a:not(.cta) { padding-block: 10px; box-shadow: inset 0 0 0 var(--green); transition: box-shadow .2s; }
+.nav a:not(.cta):hover { box-shadow: inset 0 -10px 0 var(--green); }
+.cta { padding: 10px 20px; border-radius: 999px; background: var(--ink); color: #fff; transition: background-color .2s, color .2s; }
+.cta:hover { background: var(--green); color: var(--ink); }
+.toggle { display: none; }
+
+@media (max-width: 900px) {
+  .toggle { display: block; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--mist); font-weight: 700; cursor: pointer; }
+  .nav { display: none; }
+  .open {
+    display: flex; position: fixed; inset: var(--header) 0 0; overflow-y: auto;
+    flex-direction: column; align-items: flex-start; gap: 12px;
+    padding: 32px var(--gutter); background: #fff;
+    font-size: 32px; font-weight: 800; letter-spacing: -0.035em;
+  }
+  .cta { margin-top: 20px; padding: 14px 28px; font-size: 18px; letter-spacing: 0; }
+}

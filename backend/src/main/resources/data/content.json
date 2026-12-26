@@ -1,0 +1,151 @@
+{
+  "channel": {
+    "name": "머니코믹스",
+    "tagline": "실컷 웃다보면 이해되는 경제",
+    "url": "https://www.youtube.com/@moneymoneycomics",
+    "contactEmail": "comics@syukafriends.com",
+    "subscribers": "144만",
+    "videoCount": "2.3천",
+    "since": "2021-09-16",
+    "asOf": "2026-12-26"
+  },
+  "programs": [
+    {
+      "playlistId": "PLl1L_Dm8w7iEciQ4tB_6shPvhgn_Y1X6i",
+      "name": "머코 라이브",
+      "description": "데일리 주식 LIVE"
+    },
+    {
+      "playlistId": "PLl1L_Dm8w7iHWlskicqB60t7b3CuIjpyE",
+      "name": "주식은지금",
+      "description": "한국넘버원 주식예능"
+    },
+    {
+      "playlistId": "PLch5uXQrMMz4",
+      "name": "무두절",
+      "description": "본격 직장인 공감 토크"
+    },
+    {
+      "playlistId": "PLl1L_Dm8w7iE1w1WB133reic630tK6qim",
+      "name": "미장은 지금",
+      "description": "본격 미장침공 프로젝트"
+    },
+    {
+      "playlistId": "PLTfdSW0KJYfk",
+      "name": "신호등오피스",
+      "description": "좋소 직장인시트콤"
+    },
+    {
+      "playlistId": "PLl1L_Dm8w7iFXaMYSIgv6E2YxXjYaq6Yw",
+      "name": "주식유치원",
+      "description": "주린이들아 모여라"
+    }
+  ],
+  "videos": [
+    {
+      "youtubeId": "qkhqxY8GHXA",
+      "title": "산타 카리나 차렷",
+      "publishedAt": "2026-12-26T09:00:04+00:00",
+      "views": 83866,
+      "type": "VIDEO"
+    },
+    {
+      "youtubeId": "pqq8pvb1WOg",
+      "title": "니본부장의 무게",
+      "publishedAt": "2026-12-26T08:00:36+00:00",
+      "views": 128583,
+      "type": "SHORTS"
+    },
+    {
+      "youtubeId": "7E7MLpAIIxk",
+      "title": "난 여기서 산을 타는 선택을 해버려",
+      "publishedAt": "2026-12-26T03:00:28+00:00",
+      "views": 202990,
+      "type": "SHORTS"
+    },
+    {
+      "youtubeId": "vCNuWrmPPKU",
+      "title": "너 요즘 이상하다",
+      "publishedAt": "2026-12-25T08:00:34+00:00",
+      "views": 265582,
+      "type": "SHORTS"
+    },
+    {
+      "youtubeId": "LftRTVSG0-Q",
+      "title": "2027년 다음 퇴사자를 찾아서 | 무두절 EP.3",
+      "publishedAt": "2026-12-24T09:00:28+00:00",
+      "views": 165363,
+      "type": "VIDEO"
+    },
+    {
+      "youtubeId": "3A0_K8TygvA",
+      "title": "니황 주식 접습니다 (아님)",
+      "publishedAt": "2026-12-24T08:41:25+00:00",
+      "views": 73796,
+      "type": "SHORTS"
+    },
+    {
+      "youtubeId": "hHdptwYBs7M",
+      "title": "배균 시청 금지",
+      "publishedAt": "2026-12-24T07:17:10+00:00",
+      "views": 77453,
+      "type": "SHORTS"
+    },
+    {
+      "youtubeId": "iYNCyZ3GGY0",
+      "title": "[슈카의 시황방송] 12월24일 l 자산불평등지수가 올라가고 있다",
+      "publishedAt": "2026-12-24T06:39:09+00:00",
+      "views": 98194,
+      "type": "LIVE"
+    },
+    {
+      "youtubeId": "NZeiisiXLU4",
+      "title": "청약통장 유지하세요",
+      "publishedAt": "2026-12-24T03:30:23+00:00",
+      "views": 149444,
+      "type": "SHORTS"
+    },
+    {
+      "youtubeId": "VsjTqfbL088",
+      "title": "미래를 위해 해지하지 마세요",
+      "publishedAt": "2026-12-23T09:00:16+00:00",
+      "views": 405331,
+      "type": "VIDEO"
+    },
+    {
+      "youtubeId": "Ijjj6KPtX8o",
+      "title": "[슈카의 시황방송] 12월23일 l AI 모델 한정 판매, 문제와 정답을 모두 판매하려는 AI 업체들?",
+      "publishedAt": "2026-12-23T06:36:57+00:00",
+      "views": 86798,
+      "type": "LIVE"
+    },
+    {
+      "youtubeId": "YxV4qT9rdVo",
+      "title": "2030의 경쟁자는 AI가 아니라 AI 쓰는 부장님이에요",
+      "publishedAt": "2026-12-22T09:30:08+00:00",
+      "views": 153671,
+      "type": "VIDEO"
+    },
+    {
+      "youtubeId": "AAospl4faeA",
+      "title": "[슈카의 시황방송] 12월22일ㅣ트럼프 계좌에 스페이스X 주식 지급, 너네도 이제 같이 가는거야",
+      "publishedAt": "2026-12-22T06:47:42+00:00",
+      "views": 94297,
+      "type": "LIVE"
+    },
+    {
+      "youtubeId": "k079ktZF5F8",
+      "title": "니니랑 미국 출장 갈 사람 구함",
+      "publishedAt": "2026-12-19T09:00:39+00:00",
+      "views": 307358,
+      "type": "VIDEO"
+    },
+    {
+      "youtubeId": "48TMFAWNBJk",
+      "title": "미국 출장 앞둔 PD들 영어 수준",
+      "publishedAt": "2026-12-19T03:05:52+00:00",
+      "views": 159432,
+      "type": "SHORTS"
+    }
+  ]
+}

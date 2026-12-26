@@ -1,0 +1,14 @@
+.page { padding-block: clamp(40px, 6vw, 96px) var(--section); }
+.page h1 { font-size: clamp(46px, 7vw, 108px); font-weight: 800; letter-spacing: -0.055em; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-block: clamp(32px, 4vw, 56px); }
+.types { display: flex; flex-wrap: wrap; gap: 8px; }
+.types a { padding: 10px 20px; border-radius: 999px; background: var(--mist); font-weight: 600; }
+.types a:hover { background: var(--line); }
+.types a[aria-current] { background: var(--ink); color: #fff; }
+.search { display: flex; width: min(420px, 100%); border-radius: 999px; background: var(--mist); }
+.search:focus-within { box-shadow: 0 0 0 3px var(--ink); }
+.search input[type="search"] { flex: 1; min-width: 0; height: 52px; padding: 0 0 0 24px; border: 0; background: none; outline: none; }
+.search input::placeholder { color: var(--sub); }
+.search button { padding: 0 24px; border: 0; border-radius: 999px; background: none; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.empty { display: grid; justify-items: start; gap: 24px; padding-block: 48px; font-size: 22px; }
+@media (max-width: 640px) { .types { gap: 6px; } .types a { padding: 9px 15px; font-size: 16px; } }
