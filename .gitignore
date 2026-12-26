@@ -20,4 +20,4 @@ next-env.d.ts
 *.log
 
 # DB 비밀번호와 API 키 (Windows 암호화, start.cmd가 만듦)
-/secrets.xml
+secrets.xml

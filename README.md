@@ -30,7 +30,7 @@ sqlplus / as sysdba "@db/create_app_user.sql"
 | 새 창 없이 백엔드만 켜기 | `.\backend\run-spring.cmd` |
 | 새 창 없이 프런트만 켜기 (백엔드 다음에) | `.\frontend\run-next.cmd` |
 
-- 비밀번호와 키는 `secrets.xml`에 Windows 암호화로 저장됩니다. 이 PC의 같은 Windows 계정에서만 풀리고, Git에는 올라가지 않습니다.
+- 비밀번호와 키는 `db/secrets.xml`에 Windows 암호화로 저장됩니다. 이 PC의 같은 Windows 계정에서만 풀리고, Git에는 올라가지 않습니다.
 - 주소 설정을 바꾸려면 `frontend/.env.example`을 `.env.local`로 복사해 고칩니다.
 - DB 없이 화면만 볼 때는 환경 변수 `SPRING_PROFILES_ACTIVE=json`으로 백엔드를 실행합니다.
 
