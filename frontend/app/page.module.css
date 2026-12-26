@@ -37,7 +37,7 @@
   .intro h1 { font-size: 34px; }
   .lead { margin-top: 12px; font-size: 16.5px; }
   .channel { margin-top: 20px; }
-  .actions .button, .actions a { flex: 1; }
+  .actions a { flex: 1; }
   .programs ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
   .programs strong { font-size: 17px; }
 }

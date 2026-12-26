@@ -1,9 +1,9 @@
 @echo off
 rem Starts the backend against Oracle. The DB password and YouTube API key are asked for once, then kept in
 rem secrets.xml in the project folder (ignored by git), encrypted by Windows for this user on this PC only.                                                        
-rem   run-oracle.cmd         start the server
-rem   run-oracle.cmd test    run all tests (including Oracle) first, start only if they pass
-rem   run-oracle.cmd reset   forget the saved values and ask again
+rem   run-spring.cmd         start the server
+rem   run-spring.cmd test    run all tests (including Oracle) first, start only if they pass
+rem   run-spring.cmd reset   forget the saved values and ask again
 setlocal
 cd /d "%~dp0"
 set "RUN_MODE=%~1"

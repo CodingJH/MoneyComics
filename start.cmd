@@ -13,7 +13,7 @@ if not errorlevel 1 (
   if not "%~1"=="" echo [spring] "%~1" was ignored. Close the spring window first, then run this again.
 ) else (
   echo [spring] starting in its own window. If it asks for the DB password, type it there.
-  start "spring" /d "%~dp0backend" cmd /c run-oracle.cmd %*
+  start "spring" /d "%~dp0backend" cmd /c run-spring.cmd %*
 )
 
 echo [spring] waiting until it is ready...

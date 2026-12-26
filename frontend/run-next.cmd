@@ -1,5 +1,5 @@
 @echo off
-rem Starts the frontend (3000) in this window. The backend is started by backend\run-oracle.cmd.
+rem Starts the frontend (3000) in this window. The backend is started by backend\run-spring.cmd.
 setlocal
 title next
 cd /d "%~dp0"

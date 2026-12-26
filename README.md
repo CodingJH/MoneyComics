@@ -16,21 +16,23 @@ JDK 21, Node.js, Oracle(FREEPDB1)이 필요합니다. 처음 한 번은 SYS로 D
 sqlplus / as sysdba "@db/create_app_user.sql"
 ```
 
-그다음부터는 이 파일 하나로 프런트(3000)와 백엔드(8080)를 함께 켭니다. 탐색기에서 두 번 클릭해도 됩니다.
+그다음부터는 `start.cmd`를 두 번 클릭합니다.
 
-```powershell
-.\start.cmd
-```
+1. `spring` 창(백엔드, 8080)이 켜집니다. 처음 한 번만 DB 비밀번호와 YouTube API 키를 입력합니다. 키는 없으면 Enter로 넘어갑니다.
+2. 백엔드가 준비되면 `next` 창(프런트, 3000)이 켜집니다.
+3. 브라우저에 http://localhost:3000 이 열립니다. 끌 때는 두 창을 닫습니다.
 
-`spring` 창(백엔드)이 먼저 켜지고, 준비가 끝나면 `next` 창(프런트)과 브라우저가 열립니다. DB 비밀번호는 처음 한 번만 `spring` 창에 입력합니다. 끌 때는 두 창을 닫습니다. 이미 켜져 있는 서버는 그대로 둡니다. 따로 켜려면 터미널 두 개에서 `.\backend\run-oracle.cmd`, `.\frontend\run-next.cmd` 순서로 실행합니다. 이 방법은 새 창을 띄우지 않습니다.
+| 하고 싶은 일 | 명령 |
+|---|---|
+| 둘 다 켜기 | `.\start.cmd` |
+| 비밀번호나 API 키 다시 입력 (spring 창을 닫은 뒤) | `.\start.cmd reset` |
+| 테스트를 통과해야 켜기 | `.\start.cmd test` |
+| 새 창 없이 백엔드만 켜기 | `.\backend\run-spring.cmd` |
+| 새 창 없이 프런트만 켜기 (백엔드 다음에) | `.\frontend\run-next.cmd` |
 
-http://localhost:3000 으로 접속합니다. 주소 설정을 바꾸려면 `frontend/.env.example`을 `.env.local`로 복사해 고칩니다.
-
-- DB 비밀번호와 YouTube API 키는 처음 한 번만 묻습니다. 키는 없으면 Enter로 넘어갑니다.
-- 입력한 값은 프로젝트 폴더의 `secrets.xml`에 Windows 암호화로 저장되어(Git에는 올라가지 않음) 이 PC의 같은 Windows 계정에서만 풀립니다.
-- 비밀번호가 바뀌었거나 API 키를 넣으려면 `.\start.cmd reset`으로 다시 입력합니다.
-- `.\backend\run-oracle.cmd test`는 Oracle 테스트까지 모두 통과해야 서버를 켭니다.
-- DB 없이 화면만 볼 때는 `SPRING_PROFILES_ACTIVE=json`으로 실행합니다.
+- 비밀번호와 키는 `secrets.xml`에 Windows 암호화로 저장됩니다. 이 PC의 같은 Windows 계정에서만 풀리고, Git에는 올라가지 않습니다.
+- 주소 설정을 바꾸려면 `frontend/.env.example`을 `.env.local`로 복사해 고칩니다.
+- DB 없이 화면만 볼 때는 환경 변수 `SPRING_PROFILES_ACTIVE=json`으로 백엔드를 실행합니다.
 
 ## 유튜브 갱신
 
