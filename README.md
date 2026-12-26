@@ -22,11 +22,13 @@ sqlplus / as sysdba "@db/create_app_user.sql"
 .\start.cmd
 ```
 
-DB 비밀번호를 입력하면 준비가 끝난 뒤 브라우저가 열립니다. 이미 켜져 있는 서버는 그대로 둡니다. 따로 켜려면 터미널 두 개에서 `.\backend\run-oracle.cmd`와 `cd frontend; npm.cmd run dev`를 각각 실행합니다.
+처음 한 번 DB 비밀번호를 입력하면 준비가 끝난 뒤 브라우저가 열립니다. 이미 켜져 있는 서버는 그대로 둡니다. 따로 켜려면 터미널 두 개에서 `.\backend\run-oracle.cmd`와 `cd frontend; npm.cmd run dev`를 각각 실행합니다.
 
 http://localhost:3000 으로 접속합니다. 주소 설정을 바꾸려면 `frontend/.env.example`을 `.env.local`로 복사해 고칩니다.
 
-- 백엔드는 시작할 때 DB 비밀번호와 YouTube API 키를 묻습니다. 입력한 값은 저장하지 않으며, 키는 없으면 Enter로 넘어갑니다.
+- DB 비밀번호와 YouTube API 키는 처음 한 번만 묻습니다. 키는 없으면 Enter로 넘어갑니다.
+- 입력한 값은 저장소 밖(`%USERPROFILE%\.moneycomics\secrets.xml`)에 Windows 암호화로 저장되어 이 PC의 같은 Windows 계정에서만 풀립니다.
+- 비밀번호가 바뀌었거나 API 키를 넣으려면 `.\start.cmd reset`으로 다시 입력합니다.
 - `.\backend\run-oracle.cmd test`는 Oracle 테스트까지 모두 통과해야 서버를 켭니다.
 - DB 없이 화면만 볼 때는 `SPRING_PROFILES_ACTIVE=json`으로 실행합니다.
 
