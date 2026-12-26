@@ -1,4 +1,5 @@
-div.layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 25vw, 460px); grid-template-rows: auto 1fr; column-gap: 28px; padding-top: 12px; }
+/* 낮은 창에서는 유튜브처럼 왼쪽 칸을 영상 폭에 맞춰 줄이고 가운데로 모은다. */
+div.layout { --side: clamp(340px, 25vw, 460px); display: grid; justify-content: center; grid-template-columns: minmax(0, max(520px, calc(var(--player) * 16 / 9))) var(--side); grid-template-rows: auto 1fr; column-gap: 28px; padding-top: 12px; }
 .stage { grid-area: 1 / 1; min-width: 0; }
 .info { grid-area: 2 / 1; min-width: 0; }
 .info h1 { margin-top: 16px; font-size: clamp(20px, 1.7vw, 27px); font-weight: 800; line-height: 1.4; }
@@ -24,13 +25,14 @@ div.layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 2
 .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
 
 @media (min-width: 1001px) {
-  :global([data-theater]) .layout:not([data-shorts]) .stage { grid-column: 1 / -1; }
+  .layout[data-shorts], :global([data-theater]) .layout { grid-template-columns: minmax(0, 1fr) var(--side); }
+  :global([data-theater]) .layout:not([data-shorts]) .stage { grid-column: 1 / -1; overflow: hidden; border-radius: 16px; background: #000; }
   :global([data-theater]) .layout:not([data-shorts]) .side { grid-area: 2 / 2; margin-top: 18px; }
 }
 @media (max-width: 1000px) {
   div.layout { display: block; padding-top: 0; }
   .theater { display: none; }
-  .layout:not([data-shorts]) .stage { margin-inline: calc(var(--gutter) * -1); }
+  .layout:not([data-shorts]) .stage { margin-inline: calc(var(--gutter) * -1); background: #000; }
   .layout:not([data-shorts]) .stage > * { border-radius: 0; }
   .layout[data-shorts] .stage { padding-top: 12px; }
   .side { position: static; max-height: none; margin-top: 28px; }
@@ -41,5 +43,5 @@ div.layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 2
 }
 /* 휴대폰을 세워서 볼 때는 유튜브 앱처럼 영상이 위에 붙어 있고 아래 내용만 움직인다. */
 @media (max-width: 1000px) and (orientation: portrait) {
-  .layout:not([data-shorts]) .stage { position: sticky; top: var(--header); z-index: 10; background: #000; }
+  .layout:not([data-shorts]) .stage { position: sticky; top: var(--header); z-index: 10; }
 }

@@ -7,6 +7,7 @@
 .channel strong { display: block; font-size: 18px; line-height: 1.4; }
 .channel span { color: var(--sub); font-size: 15px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.featured { width: min(100%, calc(var(--player) * 16 / 9)); margin-inline: auto; }
 .featured > a { display: block; width: fit-content; margin-top: 14px; }
 .featured strong { display: block; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.4; letter-spacing: -0.02em; }
 .featured > a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
@@ -46,3 +47,4 @@
   .programs ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
   .programs strong { font-size: 17px; }
 }
+@media (max-height: 560px) { .hero { padding-top: 12px; } }

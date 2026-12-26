@@ -64,3 +64,11 @@ button, input, select { font: inherit; color: inherit; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* 영상이 가질 수 있는 가장 큰 높이. 폭은 여기에 영상 비율을 곱해 정하므로 어떤 화면에서도 잘리거나 빈 곳이 생기지 않는다. */
+:root { --player: calc(100dvh - var(--header) - 110px); --player-tall: min(calc(100dvh - var(--header) - 36px), 960px); }
+:root[data-theater] { --player: calc(100dvh - var(--header) - 36px); }
+/* 휴대폰을 눕힌 것처럼 낮은 화면에서는 머리말을 줄이고 영상을 먼저 보여 준다. */
+@media (max-height: 560px) {
+  :root, :root[data-theater] { --header: 52px; --player: calc(100dvh - var(--header) - 28px); }
+}
