@@ -16,15 +16,13 @@ JDK 21, Node.js, Oracle(FREEPDB1)이 필요합니다. 처음 한 번은 SYS로 D
 sqlplus / as sysdba "@db/create_app_user.sql"
 ```
 
-그다음 터미널 두 개에서 각각 실행합니다.
+그다음부터는 이 파일 하나로 프런트(3000)와 백엔드(8080)를 함께 켭니다. 탐색기에서 두 번 클릭해도 됩니다.
 
 ```powershell
-.\backend\run-oracle.cmd
+.\start.cmd
 ```
 
-```powershell
-cd frontend; npm.cmd install; npm.cmd run dev
-```
+DB 비밀번호를 입력하면 준비가 끝난 뒤 브라우저가 열립니다. 이미 켜져 있는 서버는 그대로 둡니다. 따로 켜려면 터미널 두 개에서 `.\backend\run-oracle.cmd`와 `cd frontend; npm.cmd run dev`를 각각 실행합니다.
 
 http://localhost:3000 으로 접속합니다. 주소 설정을 바꾸려면 `frontend/.env.example`을 `.env.local`로 복사해 고칩니다.
 
