@@ -1,4 +1,4 @@
-.player { position: relative; display: block; width: min(100%, calc(var(--player) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: #000; cursor: pointer; }
+.player { position: relative; scroll-margin-top: calc(var(--header) + 12px); display: block; width: min(100%, calc(var(--player) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: #000; cursor: pointer; }
 .tall { width: min(100%, calc(var(--player-tall) * 9 / 16)); aspect-ratio: 9 / 16; }
 .player img { object-fit: contain; }
 .tall img { object-fit: cover; }
@@ -6,3 +6,9 @@
 .play { position: absolute; inset: 0; display: grid; place-items: center; width: 92px; height: 64px; margin: auto; border-radius: 18px; background: var(--red); color: #fff; transition: transform .2s; }
 .player:hover .play { transform: scale(1.1); }
 @media (max-width: 640px) { .play { width: 74px; height: 52px; border-radius: 15px; } }
+.notice { display: flex; align-items: center; gap: 8px; width: min(100%, calc(var(--player) * 16 / 9)); min-height: 52px; margin: 10px auto 0; padding: 6px 8px 6px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 15px; }
+.notice p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice button, .notice a { flex: none; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .16); color: #fff; font-weight: 700; line-height: 24px; cursor: pointer; }
+.notice button:hover, .notice a:hover { background: rgb(255 255 255 / .28); }
+.notice .go { background: var(--green); color: var(--ink); }
+.notice .go:hover { background: #8dff8d; }

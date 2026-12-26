@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import AutoNextToggle from "@/components/AutoNextToggle";
 import CopyLink from "@/components/CopyLink";
 import Description from "@/components/Description";
 import LinkPending from "@/components/LinkPending";
@@ -44,6 +45,8 @@ export default async function Watch({ params, searchParams }: PageProps<"/videos
   const index = playlist?.videos.findIndex((v) => v.youtubeId === video.youtubeId) ?? -1;
   const previous = index > 0 ? playlist?.videos[index - 1] : undefined;
   const next = index >= 0 ? playlist?.videos[index + 1] : undefined;
+  // 재생목록에서는 다음 편, 그 밖에는 추천 첫 영상으로 이어진다. 쇼츠는 하나씩 본다.
+  const upNext = playlist ? next : shorts ? undefined : related[0];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -60,7 +63,7 @@ export default async function Watch({ params, searchParams }: PageProps<"/videos
     <div className={`wrap ${styles.layout}`} data-shorts={shorts || undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className={styles.stage}>
-        <Player key={video.youtubeId} id={video.youtubeId} title={video.title} tall={shorts} autoStart />
+        <Player key={video.youtubeId} id={video.youtubeId} title={video.title} tall={shorts} autoStart next={upNext && { href: videoPath(upNext.youtubeId, list), title: upNext.title }} />
       </div>
       <article className={styles.info}>
         <h1>{video.title}</h1>
@@ -83,6 +86,7 @@ export default async function Watch({ params, searchParams }: PageProps<"/videos
               <h2><Link href={`/videos?program=${list}`}><PlaylistIcon size={22} />{playlist.program.name}</Link></h2>
               {index >= 0 && <span>{index + 1} / {playlist.videos.length}</span>}
             </div>
+            {upNext && <AutoNextToggle />}
             {previous && <Link className={styles.step} href={videoPath(previous.youtubeId, list)} aria-label="이전 영상" title="이전 영상"><LeftIcon /><LinkPending /></Link>}
             {next && <Link className={styles.step} href={videoPath(next.youtubeId, list)} aria-label="다음 영상" title="다음 영상"><RightIcon /><LinkPending /></Link>}
           </div>
@@ -92,7 +96,7 @@ export default async function Watch({ params, searchParams }: PageProps<"/videos
         </aside>
       ) : related.length > 0 && (
         <aside className={styles.side}>
-          <div className={styles.head}><h2>{shorts ? "다른 쇼츠" : "다음에 볼 영상"}</h2></div>
+          <div className={styles.head}><h2>{shorts ? "다른 쇼츠" : "다음에 볼 영상"}</h2>{upNext && <AutoNextToggle />}</div>
           <ScrollPanel label={shorts ? "다른 쇼츠" : "다음에 볼 영상"} current={video.youtubeId} className={shorts ? `${styles.list} ${styles.two}` : styles.list}>
             {related.map((v) => <VideoCard key={v.youtubeId} video={v} layout={shorts ? "tall" : "row"} />)}
           </ScrollPanel>

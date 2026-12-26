@@ -5,3 +5,4 @@
 .short { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .box button { min-height: 36px; margin-top: 4px; padding: 0; border: 0; background: none; font-weight: 700; cursor: pointer; }
 .box button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.box .time { min-height: 0; margin: 0; color: #0a58ca; font-weight: 600; font-variant-numeric: tabular-nums; }
