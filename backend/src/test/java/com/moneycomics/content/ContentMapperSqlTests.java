@@ -27,20 +27,26 @@ class ContentMapperSqlTests {
 
 	@Test
 	void noFilterHasNoWhere() {
-		assertThat(videoSql("", null)).doesNotContain("WHERE").endsWith("FROM VIDEO ORDER BY PUBLISHED_AT DESC, YOUTUBE_ID");
+		assertThat(sql("", null, "", null)).doesNotContain("WHERE")
+				.endsWith("FROM VIDEO V ORDER BY V.PUBLISHED_AT DESC, V.YOUTUBE_ID OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
 	}
 
 	@Test
 	void eachFilterAddsItsCondition() {
-		assertThat(videoSql("청약", null)).contains("WHERE INSTR(LOWER(TITLE), LOWER(?)) > 0 ORDER BY");
-		assertThat(videoSql("", Video.Type.LIVE)).contains("WHERE VIDEO_TYPE = ? ORDER BY");
-		assertThat(videoSql("청약", Video.Type.LIVE)).contains("> 0 AND VIDEO_TYPE = ? ORDER BY");
+		assertThat(sql("청약", null, "", null)).contains("WHERE INSTR(LOWER(V.TITLE), LOWER(?)) > 0 ORDER BY");
+		assertThat(sql("", Video.Type.LIVE, "", null)).contains("WHERE V.VIDEO_TYPE = ? ORDER BY");
+		assertThat(sql("청약", Video.Type.LIVE, "PL1", null)).contains("> 0 AND V.VIDEO_TYPE = ? AND EXISTS (");
 	}
 
-	private String videoSql(String q, Video.Type type) {
+	@Test
+	void popularSortsByViews() {
+		assertThat(sql("", null, "", VideoQuery.Sort.POPULAR)).contains("ORDER BY V.VIEW_COUNT DESC");
+	}
+
+	private String sql(String q, Video.Type type, String program, VideoQuery.Sort sort) {
 		Map<String, Object> params = new HashMap<>();
-		params.put("q", q);
-		params.put("type", type);
+		params.put("query", new VideoQuery(q, type, program, sort, 1, 24));
+		params.put("offset", 0);
 		return configuration.getMappedStatement("com.moneycomics.content.mybatis.ContentMapper.findVideos")
 				.getBoundSql(params).getSql().replaceAll("\\s+", " ").strip();
 	}

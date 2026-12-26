@@ -2,7 +2,7 @@ package com.moneycomics.content.mybatis;
 
 import java.util.List;
 
-import com.moneycomics.content.JsonContentRepository;
+import com.moneycomics.content.InMemoryContentRepository;
 import com.moneycomics.content.Program;
 
 import org.springframework.boot.ApplicationArguments;
@@ -18,9 +18,9 @@ class InitialDataLoader implements ApplicationRunner {
 
 	private final ContentMapper mapper;
 
-	private final JsonContentRepository initial;
+	private final InMemoryContentRepository initial;
 
-	InitialDataLoader(ContentMapper mapper, JsonContentRepository initial) {
+	InitialDataLoader(ContentMapper mapper, InMemoryContentRepository initial) {
 		this.mapper = mapper;
 		this.initial = initial;
 	}
@@ -36,6 +36,6 @@ class InitialDataLoader implements ApplicationRunner {
 		for (int i = 0; i < programs.size(); i++) {
 			mapper.insertProgram(programs.get(i), i + 1);
 		}
-		initial.videos("", null).forEach(mapper::insertVideo);
+		initial.allVideos().forEach(mapper::insertVideo);
 	}
 }

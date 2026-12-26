@@ -2,6 +2,26 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.moneycomics.content.mybatis.ContentMapper">
 
+	<!-- 목록에는 긴 설명글이 필요 없어 NULL로 채운다. -->
+	<sql id="listColumns">
+		V.YOUTUBE_ID, V.TITLE, NULL AS DESCRIPTION, V.PUBLISHED_AT, V.VIEW_COUNT AS VIEWS, V.DURATION_SEC, V.VIDEO_TYPE AS TYPE
+	</sql>
+
+	<sql id="videoFilter">
+		<where>
+			<if test="query.q != ''">
+				AND INSTR(LOWER(V.TITLE), LOWER(#{query.q})) > 0
+			</if>
+			<if test="query.type != null">
+				AND V.VIDEO_TYPE = #{query.type}
+			</if>
+			<if test="query.program != ''">
+				AND EXISTS (SELECT 1 FROM PROGRAM_VIDEO PV
+				             WHERE PV.YOUTUBE_ID = V.YOUTUBE_ID AND PV.PLAYLIST_ID = #{query.program})
+			</if>
+		</where>
+	</sql>
+
 	<select id="findChannel" resultType="com.moneycomics.content.Channel">
 		SELECT NAME, TAGLINE, URL, CONTACT_EMAIL, SUBSCRIBERS, VIDEO_COUNT,
 		       SINCE_DATE AS SINCE, AS_OF_DATE AS AS_OF
@@ -10,23 +30,57 @@
 	</select>
 
 	<select id="findPrograms" resultType="com.moneycomics.content.Program">
-		SELECT PLAYLIST_ID, NAME, DESCRIPTION
-		  FROM PROGRAM
-		 ORDER BY SORT_ORDER
+		SELECT P.PLAYLIST_ID, P.NAME, P.DESCRIPTION,
+		       (SELECT MAX(V.YOUTUBE_ID) KEEP (DENSE_RANK LAST ORDER BY V.PUBLISHED_AT)
+		          FROM PROGRAM_VIDEO PV
+		          JOIN VIDEO V ON V.YOUTUBE_ID = PV.YOUTUBE_ID
+		         WHERE PV.PLAYLIST_ID = P.PLAYLIST_ID) AS COVER_VIDEO_ID
+		  FROM PROGRAM P
+		 ORDER BY P.SORT_ORDER
 	</select>
 
 	<select id="findVideos" resultType="com.moneycomics.content.Video">
-		SELECT YOUTUBE_ID, TITLE, PUBLISHED_AT, VIEW_COUNT AS VIEWS, VIDEO_TYPE AS TYPE
-		  FROM VIDEO
-		<where>
-			<if test="q != null and q != ''">
-				AND INSTR(LOWER(TITLE), LOWER(#{q})) > 0
-			</if>
-			<if test="type != null">
-				AND VIDEO_TYPE = #{type}
-			</if>
-		</where>
-		 ORDER BY PUBLISHED_AT DESC, YOUTUBE_ID
+		SELECT <include refid="listColumns"/>
+		  FROM VIDEO V
+		<include refid="videoFilter"/>
+		<choose>
+			<when test="query.sort.name() == 'POPULAR'">
+				ORDER BY V.VIEW_COUNT DESC, V.PUBLISHED_AT DESC, V.YOUTUBE_ID
+			</when>
+			<otherwise>
+				ORDER BY V.PUBLISHED_AT DESC, V.YOUTUBE_ID
+			</otherwise>
+		</choose>
+		OFFSET #{offset} ROWS FETCH NEXT #{query.size} ROWS ONLY
+	</select>
+
+	<select id="countVideos" resultType="int">
+		SELECT COUNT(*)
+		  FROM VIDEO V
+		<include refid="videoFilter"/>
+	</select>
+
+	<select id="findVideo" resultType="com.moneycomics.content.Video">
+		SELECT V.YOUTUBE_ID, V.TITLE, V.DESCRIPTION, V.PUBLISHED_AT, V.VIEW_COUNT AS VIEWS, V.DURATION_SEC, V.VIDEO_TYPE AS TYPE
+		  FROM VIDEO V
+		 WHERE V.YOUTUBE_ID = #{youtubeId}
+	</select>
+
+	<!-- 같은 프로그램의 영상을 먼저, 그다음 최신순. 쇼츠는 쇼츠끼리만 묶는다. -->
+	<select id="findRelated" resultType="com.moneycomics.content.Video">
+		SELECT <include refid="listColumns"/>
+		  FROM VIDEO V
+		  JOIN VIDEO BASE ON BASE.YOUTUBE_ID = #{youtubeId}
+		 WHERE V.YOUTUBE_ID != BASE.YOUTUBE_ID
+		   AND DECODE(V.VIDEO_TYPE, 'SHORTS', 1, 0) = DECODE(BASE.VIDEO_TYPE, 'SHORTS', 1, 0)
+		 ORDER BY CASE WHEN EXISTS (SELECT 1
+		                              FROM PROGRAM_VIDEO A
+		                              JOIN PROGRAM_VIDEO B ON B.PLAYLIST_ID = A.PLAYLIST_ID
+		                             WHERE A.YOUTUBE_ID = BASE.YOUTUBE_ID
+		                               AND B.YOUTUBE_ID = V.YOUTUBE_ID)
+		               THEN 0 ELSE 1 END,
+		          V.PUBLISHED_AT DESC, V.YOUTUBE_ID
+		 FETCH FIRST #{limit} ROWS ONLY
 	</select>
 
 	<select id="countChannels" resultType="int">
@@ -38,14 +92,41 @@
 		VALUES (#{name}, #{tagline}, #{url}, #{contactEmail}, #{subscribers}, #{videoCount}, #{since}, #{asOf})
 	</insert>
 
+	<update id="updateChannelStats">
+		UPDATE CHANNEL
+		   SET SUBSCRIBERS = #{subscribers}, VIDEO_COUNT = #{videoCount}, AS_OF_DATE = #{asOf}
+		 WHERE CHANNEL_ID = 1
+	</update>
+
 	<insert id="insertProgram">
 		INSERT INTO PROGRAM (PLAYLIST_ID, NAME, DESCRIPTION, SORT_ORDER)
 		VALUES (#{program.playlistId}, #{program.name}, #{program.description}, #{sortOrder})
 	</insert>
 
+	<!-- 길이를 모르고 갱신할 때(RSS)는 기존 길이를 지우지 않는다. -->
+	<update id="updateVideo">
+		UPDATE VIDEO
+		   SET TITLE = #{title},
+		       DESCRIPTION = #{description, jdbcType=CLOB},
+		       PUBLISHED_AT = #{publishedAt},
+		       VIEW_COUNT = #{views},
+		       DURATION_SEC = NVL(#{durationSec, jdbcType=NUMERIC}, DURATION_SEC),
+		       VIDEO_TYPE = #{type}
+		 WHERE YOUTUBE_ID = #{youtubeId}
+	</update>
+
 	<insert id="insertVideo">
-		INSERT INTO VIDEO (YOUTUBE_ID, TITLE, PUBLISHED_AT, VIEW_COUNT, VIDEO_TYPE)
-		VALUES (#{youtubeId}, #{title}, #{publishedAt}, #{views}, #{type})
+		INSERT INTO VIDEO (YOUTUBE_ID, TITLE, DESCRIPTION, PUBLISHED_AT, VIEW_COUNT, DURATION_SEC, VIDEO_TYPE)
+		VALUES (#{youtubeId}, #{title}, #{description, jdbcType=CLOB}, #{publishedAt}, #{views},
+		        #{durationSec, jdbcType=NUMERIC}, #{type})
+	</insert>
+
+	<insert id="mergeProgramVideo">
+		MERGE INTO PROGRAM_VIDEO T
+		USING (SELECT #{playlistId} AS PLAYLIST_ID, #{youtubeId} AS YOUTUBE_ID FROM DUAL) S
+		   ON (T.PLAYLIST_ID = S.PLAYLIST_ID AND T.YOUTUBE_ID = S.YOUTUBE_ID)
+		 WHEN NOT MATCHED THEN
+		      INSERT (PLAYLIST_ID, YOUTUBE_ID) VALUES (S.PLAYLIST_ID, S.YOUTUBE_ID)
 	</insert>
 
 </mapper>

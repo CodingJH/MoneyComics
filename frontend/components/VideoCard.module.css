@@ -1,13 +1,35 @@
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 28px; }
-.shorts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 40px 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 40px 20px; }
+.four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 20px; }
+.shorts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 32px 16px; }
+.shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+
 .card { display: block; }
-.thumb { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 20px; background: var(--mist); }
-.tall { aspect-ratio: 9 / 16; }
-.thumb img { object-fit: cover; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
-.card:hover img { transform: scale(1.04); }
-.card h3 { margin-top: 20px; font-size: 21px; font-weight: 700; line-height: 1.4; letter-spacing: -0.02em; text-wrap: pretty; }
-.card:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
-.card p { margin-top: 8px; color: var(--sub); font-size: 15px; }
-.live { position: absolute; left: 14px; top: 14px; padding: 3px 12px; border-radius: 999px; background: var(--green); font-size: 14px; font-weight: 700; }
-@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shorts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .grid { grid-template-columns: 1fr; gap: 40px; } .shorts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 14px; } }
+.thumb { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: var(--mist); }
+.thumb img { object-fit: cover; }
+.play { position: absolute; inset: 0; display: grid; place-items: center; width: 60px; height: 42px; margin: auto; border-radius: 12px; background: var(--red); color: #fff; opacity: 0; transform: scale(.85); transition: opacity .15s, transform .15s; }
+.card:hover .play, .card:focus-visible .play { opacity: 1; transform: none; }
+.badge { position: absolute; right: 8px; bottom: 8px; padding: 1px 7px; border-radius: 6px; background: rgb(0 0 0 / .82); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.6; }
+.live { background: var(--red); }
+.text { display: block; margin-top: 12px; }
+.text strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 17px; line-height: 1.42; letter-spacing: -0.015em; }
+.meta { display: block; margin-top: 4px; color: var(--sub); font-size: 14.5px; }
+
+.tall .thumb { aspect-ratio: 9 / 16; }
+.row { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 12px; }
+.row .thumb { align-self: start; border-radius: 10px; }
+.row .text { margin-top: 0; }
+.row .text strong { font-size: 15.5px; }
+.row .meta { font-size: 13.5px; }
+
+/* 좁은 화면에서는 유튜브 앱처럼 옆으로 넘겨 본다. */
+@media (max-width: 1100px) {
+  .four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: clamp(150px, 24vw, 210px); gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); padding-bottom: 12px; }
+  .shelf > * { scroll-snap-align: start; }
+}
+@media (max-width: 640px) {
+  .grid, .four { gap: 28px; }
+  .four { grid-template-columns: minmax(0, 1fr); }
+  .shorts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .row { grid-template-columns: 148px minmax(0, 1fr); }
+}
