@@ -5,6 +5,7 @@
 
 # backend
 backend/target/
+mail/backend/target/
 
 # frontend
 node_modules/

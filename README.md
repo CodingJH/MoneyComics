@@ -7,6 +7,7 @@
 | `backend` | Java 21, Spring Boot 4, MyBatis, Oracle |
 | `frontend` | Next.js 16, React 19, TypeScript, CSS Modules |
 | `db` | DB 사용자 생성 스크립트 |
+| `mail` | 웹메일. 따로 실행합니다. [설명](mail/README.md) |
 
 ## 실행
 
@@ -73,4 +74,4 @@ sqlplus / as sysdba "@db/create_app_user.sql"
 
 ## 오픈소스
 
-Spring Boot, Next.js, React, Oracle 외의 오픈소스는 승인받은 것만 씁니다. 현재 승인: TypeScript(타입 정의 포함), MyBatis(Spring Boot Starter).
+Spring Boot, Next.js, React, Oracle 외의 오픈소스는 승인받은 것만 씁니다. 현재 승인: TypeScript(타입 정의 포함), MyBatis(Spring Boot Starter), Jakarta Mail(spring-boot-starter-mail, `mail`에서만 사용).

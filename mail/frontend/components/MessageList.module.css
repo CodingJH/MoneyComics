@@ -1,0 +1,37 @@
+.top { display: flex; align-items: baseline; gap: 12px; padding-left: 12px; }
+.top h1 { font-size: 26px; font-weight: 800; }
+.top span { color: var(--sub); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 56px; padding-left: 14px; border-bottom: 1px solid var(--line); }
+.tools input { margin-right: 8px; }
+.tools button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--mist); font-size: 15px; font-weight: 600; }
+.tools button:hover:not(:disabled) { background: var(--line); }
+.tools .icon { display: grid; place-items: center; width: 38px; padding: 0; background: none; }
+.tools input, .list input { flex: none; width: 18px; height: 18px; accent-color: var(--ink); }
+.message { padding: 56px 16px; text-align: center; color: var(--sub); }
+
+.list li { display: flex; align-items: center; gap: 4px; padding-left: 14px; border-bottom: 1px solid var(--line); }
+.list li:hover { background: var(--mist); }
+.list li[data-selected] { background: #eaffea; }
+.star { display: grid; flex: none; place-items: center; width: 40px; height: 44px; border: 0; background: none; color: #a4ada5; }
+.star[aria-pressed="true"] { color: #e69a00; }
+.open { display: grid; grid-template-columns: 180px minmax(0, 1fr) 20px 96px; align-items: center; gap: 16px; flex: 1; min-width: 0; min-height: 54px; padding: 0 14px 0 4px; border: 0; background: none; text-align: left; }
+.open:focus-visible { outline-offset: -3px; }
+.from, .subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subject em { margin-right: 8px; padding: 2px 8px; border-radius: 6px; background: var(--line); font-size: 13px; font-style: normal; font-weight: 600; }
+.clip { display: grid; color: var(--sub); }
+.open time { text-align: right; font-size: 14px; color: var(--sub); white-space: nowrap; }
+.unread .from, .unread .subject { font-weight: 800; }
+.unread time { color: var(--red); font-weight: 700; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pages { display: flex; align-items: center; justify-content: center; gap: 16px; padding-top: 24px; }
+.pages button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--mist); }
+
+@media (max-width: 900px) {
+  .top, .tools, .list li { padding-left: 4px; }
+  .open { grid-template: "from clip time" "subject subject subject" / minmax(0, 1fr) auto auto; gap: 2px 8px; padding-block: 10px; padding-right: 4px; }
+  .from { grid-area: from; }
+  .subject { grid-area: subject; }
+  .clip { grid-area: clip; }
+  .open time { grid-area: time; }
+}

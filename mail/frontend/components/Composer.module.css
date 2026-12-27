@@ -1,0 +1,28 @@
+.composer { position: fixed; z-index: 30; right: 24px; bottom: 0; display: flex; flex-direction: column; width: min(640px, calc(100vw - 48px)); height: min(680px, calc(100dvh - 92px)); border: 1px solid #c9d0ca; border-bottom: 0; border-radius: 18px 18px 0 0; background: #fff; box-shadow: 0 12px 48px rgb(0 0 0 / .22); overflow: hidden; }
+.head { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; background: var(--ink); color: #fff; }
+.head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; opacity: .8; }
+.head button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 12px; background: none; }
+.head button:focus-visible { outline-color: #fff; outline-offset: -4px; }
+.row { display: flex; align-items: center; margin-inline: 20px; border-bottom: 1px solid var(--line); }
+.row label { flex: none; width: 84px; color: var(--sub); font-size: 15px; }
+.row input { flex: 1; min-width: 0; height: 46px; border: 0; background: none; outline: none; }
+.row:focus-within { border-bottom-color: var(--ink); }
+.row button { padding: 6px 8px; border: 0; background: none; color: var(--sub); font-size: 15px; }
+.composer textarea { flex: 1; min-height: 80px; padding: 16px 20px; border: 0; outline: none; resize: none; line-height: 1.7; }
+.files { display: flex; flex-wrap: wrap; gap: 6px; max-height: 110px; margin-inline: 20px; padding-block: 8px; overflow-y: auto; font-size: 14px; }
+.files li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 10px; background: var(--mist); }
+.files span { color: var(--sub); }
+.files button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; background: none; }
+.error { margin: 0 20px 8px; padding: 10px 14px; border-radius: 10px; background: #fdecef; color: #8f001d; font-size: 15px; }
+.foot { display: flex; align-items: center; gap: 14px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+.foot > button { min-height: 46px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font-weight: 700; }
+.foot > button:hover:not(:disabled) { background: var(--red-dark); }
+.foot span { color: var(--sub); font-size: 14px; }
+.attach { position: relative; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: 600; }
+.attach:hover { background: var(--mist); }
+.attach:focus-within { outline: 3px solid var(--ink); }
+.attach input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 0; }
+
+@media (max-width: 900px) {
+  .composer { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; }
+}

@@ -1,0 +1,19 @@
+.check { max-width: 960px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.top h1 { font-size: 26px; font-weight: 800; }
+.top button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--mist); font-weight: 600; }
+.top button:hover { background: var(--line); }
+.lead { padding-block: 8px 24px; color: var(--sub); }
+.server { padding-bottom: 12px; color: var(--sub); }
+.server strong { margin-right: 14px; color: var(--ink); font-size: 18px; }
+.check li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; padding-block: 22px; border-top: 1px solid var(--line); }
+.name h2 { margin-bottom: 6px; font-size: 20px; font-weight: 800; }
+.name span { display: inline-block; padding: 3px 11px; border-radius: 8px; font-size: 14px; font-weight: 700; background: #fdecef; color: #8f001d; }
+.name span[data-state="OK"] { background: #dcfadc; color: #0b5a1c; }
+.name span[data-state="WARN"], .name span[data-state="ERROR"] { background: #fff1d0; color: #6b4700; }
+.purpose { color: var(--sub); font-size: 15px; }
+.check dl { margin-top: 12px; }
+.check dt { font-size: 14px; font-weight: 700; }
+.check dd { margin-top: 4px; }
+.check code { display: block; padding: 8px 12px; border-radius: 8px; background: var(--mist); font: 14px/1.6 Consolas, monospace; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .check li { grid-template-columns: 1fr; gap: 10px; } }

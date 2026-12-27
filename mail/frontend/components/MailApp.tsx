@@ -1,0 +1,162 @@
+"use client";
+
+import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { type Account, type Folder, type Role, query } from "@/lib/api";
+import { useLoad } from "@/lib/useLoad";
+import Composer, { type Draft } from "./Composer";
+import DomainCheck from "./DomainCheck";
+import MessageList from "./MessageList";
+import Reader from "./Reader";
+import { DraftIcon, FolderIcon, InboxIcon, JunkIcon, PenIcon, SearchIcon, SentIcon, ShieldIcon, TrashIcon } from "./icons";
+import styles from "./MailApp.module.css";
+
+const ICONS: Record<Role, typeof InboxIcon> = {
+  INBOX: InboxIcon, SENT: SentIcon, DRAFTS: DraftIcon, JUNK: JunkIcon, TRASH: TrashIcon, OTHER: FolderIcon,
+};
+const REFRESH_MS = 60_000;
+
+/** 지금 보는 편지함과 메일은 주소창에 남겨, 뒤로 가기와 새로 고침이 그대로 되게 한다. */
+function go(values: Record<string, string>) {
+  window.history.pushState(null, "", `?${new URLSearchParams(values)}`);
+  window.scrollTo(0, 0);
+}
+
+export default function MailApp() {
+  const params = useSearchParams();
+  const [tick, setTick] = useState(0);
+  const [draft, setDraft] = useState<(Draft & { key: number }) | null>(null);
+  const [notice, setNotice] = useState("");
+  const refresh = useCallback(() => setTick((t) => t + 1), []);
+
+  const accounts = useLoad<Account[]>("/api/accounts");
+  const account = accounts.data?.find((a) => String(a.id) === (params.get("a") ?? "0")) ?? accounts.data?.[0];
+  const base = account ? `/api/accounts/${account.id}` : null;
+  const folders = useLoad<Folder[]>(base && `${base}/folders`, tick);
+
+  const folderId = params.get("folder") ?? "INBOX";
+  const q = params.get("q") ?? "";
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const uid = params.get("uid");
+  const domainView = params.get("view") === "domain";
+  const folder = folders.data?.find((f) => f.id === folderId);
+  const a = String(account?.id ?? 0);
+  const listParams = { a, folder: folderId, ...(q && { q }), ...(page > 1 && { page: String(page) }) };
+
+  useEffect(() => {
+    const timer = setInterval(() => document.visibilityState === "visible" && refresh(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  function compose(next: Omit<Draft, "account">) {
+    if (!account) return;
+    if (draft) {
+      setNotice("쓰고 있는 메일이 있습니다. 먼저 보내거나 닫아 주세요.");
+      return;
+    }
+    setDraft({ ...next, account, key: Date.now() });
+  }
+
+  if (accounts.error) return <p className={styles.full} role="alert">{accounts.error}</p>;
+  if (!accounts.data) return <p className={styles.full}>불러오는 중입니다.</p>;
+  if (!account || !base) return <p className={styles.full}>등록된 메일 계정이 없습니다. mail 폴더에서 start.cmd reset을 실행해 계정을 입력해 주세요.</p>;
+
+  return (
+    <div className={styles.app}>
+      <header className={styles.header}>
+        <a className={styles.logo} href="/"><Image src="/brand/logo.svg" alt="머니코믹스" width={152} height={34} loading="eager" /><span>메일</span></a>
+        <form
+          key={`${folderId}:${q}`}
+          className={styles.search}
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const value = String(new FormData(e.currentTarget).get("q")).trim();
+            go({ a, folder: folderId, ...(value && { q: value }) });
+          }}
+        >
+          <input type="search" name="q" defaultValue={q} placeholder="이 편지함에서 검색" aria-label="메일 검색" />
+          <button type="submit" aria-label="검색"><SearchIcon /></button>
+        </form>
+        {accounts.data.length > 1 ? (
+          <select className={styles.account} aria-label="메일 계정" value={a} onChange={(e) => go({ a: e.target.value, folder: "INBOX" })}>
+            {accounts.data.map((x) => <option key={x.id} value={x.id}>{x.address}</option>)}
+          </select>
+        ) : <span className={styles.address}>{account.address}</span>}
+      </header>
+
+      <nav className={styles.side} aria-label="편지함">
+        <button type="button" className={styles.write} onClick={() => compose({ to: "", cc: "", subject: "", text: "" })}><PenIcon />메일 쓰기</button>
+        <ul>
+          {folders.data?.map((f) => {
+            const Icon = ICONS[f.role];
+            return (
+              <li key={f.id}>
+                <button type="button" aria-current={!domainView && f.id === folderId ? "page" : undefined} onClick={() => go({ a, folder: f.id })}>
+                  <Icon /><span>{f.label}</span>{f.unread > 0 && <b aria-label={`안 읽은 메일 ${f.unread}통`}>{f.unread}</b>}
+                </button>
+              </li>
+            );
+          })}
+          <li className={styles.divided}>
+            <button type="button" aria-current={domainView ? "page" : undefined} onClick={() => go({ a, view: "domain" })}><ShieldIcon /><span>도메인 점검</span></button>
+          </li>
+        </ul>
+      </nav>
+
+      <main className={styles.main}>
+        {folders.error && !domainView && <p className={styles.error} role="alert">{folders.error}</p>}
+        {domainView ? <DomainCheck base={base} /> : uid ? (
+          <Reader
+            key={`${a}:${folderId}:${uid}`}
+            base={base}
+            account={account}
+            folderId={folderId}
+            role={folder?.role ?? "OTHER"}
+            uid={Number(uid)}
+            onBack={() => go(listParams)}
+            onChanged={refresh}
+            onCompose={compose}
+            onNotice={setNotice}
+          />
+        ) : (
+          <MessageList
+            key={`${a}:${folderId}:${q}:${page}`}
+            base={base}
+            folderId={folderId}
+            title={folder?.label ?? "받은편지함"}
+            role={folder?.role ?? "OTHER"}
+            path={`${base}/messages?${query({ folder: folderId, q, page })}`}
+            q={q}
+            tick={tick}
+            onOpen={(id) => go({ ...listParams, uid: String(id) })}
+            onPage={(p) => go({ ...listParams, page: String(p) })}
+            onChanged={refresh}
+            onNotice={setNotice}
+          />
+        )}
+      </main>
+
+      {draft && (
+        <Composer
+          key={draft.key}
+          draft={draft}
+          onClose={() => setDraft(null)}
+          onSent={(message) => {
+            setDraft(null);
+            setNotice(message);
+            refresh();
+          }}
+        />
+      )}
+      <div className={styles.notice} role="status">{notice && <p>{notice}</p>}</div>
+    </div>
+  );
+}

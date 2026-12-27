@@ -1,2 +1,3 @@
 *.cmd text eol=crlf
 /backend/mvnw text eol=lf
+/mail/backend/mvnw text eol=lf
