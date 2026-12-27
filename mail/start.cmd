@@ -13,7 +13,7 @@ if not errorlevel 1 (
   if not "%~1"=="" echo [mail-spring] "%~1" was ignored. Close the mail-spring window first, then run this again.
 ) else (
   echo [mail-spring] starting in its own window. If it asks for a mail account, type it there.
-  start "mail-spring" /d "%~dp0backend" cmd /c run-mail.cmd %*
+  start "mail-spring" /d "%~dp0backend" cmd /c .\run-mail.cmd %*
 )
 
 echo [mail-spring] waiting until it is ready...
@@ -30,7 +30,7 @@ if not errorlevel 1 (
   echo [mail-next] already running on port 3001
 ) else (
   echo [mail-next] starting in its own window
-  start "mail-next" /d "%~dp0frontend" cmd /c "run-next.cmd || pause"
+  start "mail-next" /d "%~dp0frontend" cmd /c ".\run-next.cmd || pause"
 )
 powershell -NoProfile -Command "$ProgressPreference = 'SilentlyContinue'; $end = (Get-Date).AddMinutes(3); while ((Get-Date) -lt $end) { try { $null = Invoke-WebRequest 'http://127.0.0.1:3001/' -UseBasicParsing -TimeoutSec 30; Start-Process 'http://127.0.0.1:3001'; exit 0 } catch { Start-Sleep 1 } }; exit 1"
 if errorlevel 1 (
