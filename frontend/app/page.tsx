@@ -10,6 +10,7 @@ import cards from "@/components/VideoCard.module.css";
 import { ExternalIcon, PlayIcon, PlaylistIcon } from "@/components/icons";
 import { getChannel, getPrograms, getVideos } from "@/lib/api";
 import { formatViews, SUBSCRIBE_URL, thumbUrl, timeAgo, videoPath } from "@/lib/site";
+import { findThumb } from "@/lib/thumb";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: { absolute: "머니코믹스 | 실컷 웃다보면 이해되는 경제" } };
@@ -46,7 +47,7 @@ export default async function Home() {
         </div>
         {featured && (
           <div className={styles.featured}>
-            <Player key={featured.youtubeId} id={featured.youtubeId} title={featured.title} />
+            <Player key={featured.youtubeId} id={featured.youtubeId} title={featured.title} thumb={await findThumb(featured)} />
             <Link href={videoPath(featured.youtubeId)}>
               <strong>{featured.title}</strong>
               <span>최신 영상 · 조회수 {formatViews(featured.views)} · {timeAgo(featured.publishedAt)}</span>

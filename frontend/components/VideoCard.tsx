@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Video } from "@/lib/api";
-import { formatDuration, formatViews, thumbUrl, timeAgo, videoPath, watchUrl } from "@/lib/site";
+import { formatDuration, formatViews, timeAgo, videoPath, watchUrl } from "@/lib/site";
+import { findThumb } from "@/lib/thumb";
 import CopyLink from "./CopyLink";
 import LinkPending from "./LinkPending";
 import { ExternalIcon, PlayIcon } from "./icons";
@@ -17,13 +18,13 @@ type Props = {
 
 const SIZES = { card: "(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 460px", tall: "640px", row: "200px" };
 
-export default function VideoCard({ video, layout = "card", list, current = false }: Props) {
+export default async function VideoCard({ video, layout = "card", list, current = false }: Props) {
   const live = video.type === "LIVE";
   const badge = live ? "라이브" : video.durationSec ? formatDuration(video.durationSec) : null;
   return (
     <div className={`${styles.card} ${styles[layout]}`} aria-current={current || undefined}>
       <div className={styles.thumb}>
-        <Image src={thumbUrl(video.youtubeId)} alt="" fill sizes={SIZES[layout]} />
+        <Image src={await findThumb(video)} alt="" fill sizes={SIZES[layout]} />
         <span className={styles.play}><PlayIcon size={layout === "row" ? 20 : 26} /></span>
         {badge && <span className={live ? `${styles.badge} ${styles.live}` : styles.badge}>{badge}</span>}
       </div>

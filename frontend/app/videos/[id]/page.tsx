@@ -12,7 +12,8 @@ import TheaterToggle from "@/components/TheaterToggle";
 import VideoCard from "@/components/VideoCard";
 import { ExternalIcon, LeftIcon, PlaylistIcon, RightIcon } from "@/components/icons";
 import { getChannel, getPrograms, getRelated, getVideo, getVideos } from "@/lib/api";
-import { formatDate, formatViews, SUBSCRIBE_URL, thumbUrl, videoPath, watchUrl } from "@/lib/site";
+import { formatDate, formatViews, SUBSCRIBE_URL, videoPath, watchUrl } from "@/lib/site";
+import { findThumb } from "@/lib/thumb";
 import styles from "./watch.module.css";
 
 const summary = (text: string | null) => text?.replace(/\s+/g, " ").trim().slice(0, 150) || undefined;
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/videos/[id]">): P
     title: video.title,
     description: summary(video.description),
     alternates: { canonical: videoPath(video.youtubeId) },
-    openGraph: { title: video.title, description: summary(video.description), type: "video.other", images: thumbUrl(video.youtubeId) },
+    openGraph: { title: video.title, description: summary(video.description), type: "video.other", images: await findThumb(video) },
     twitter: { card: "summary_large_image" },
   };
 }
@@ -39,7 +40,7 @@ async function getPlaylist(list: string | string[] | undefined) {
 export default async function Watch({ params, searchParams }: PageProps<"/videos/[id]">) {
   const video = await getVideo((await params).id);
   if (!video) notFound();
-  const [channel, related, playlist] = await Promise.all([getChannel(), getRelated(video.youtubeId), getPlaylist((await searchParams).list)]);
+  const [channel, related, playlist, thumb] = await Promise.all([getChannel(), getRelated(video.youtubeId), getPlaylist((await searchParams).list), findThumb(video)]);
   const shorts = video.type === "SHORTS";
   const list = playlist?.program.playlistId;
   const index = playlist?.videos.findIndex((v) => v.youtubeId === video.youtubeId) ?? -1;
@@ -53,7 +54,7 @@ export default async function Watch({ params, searchParams }: PageProps<"/videos
     "@type": "VideoObject",
     name: video.title,
     description: summary(video.description) ?? video.title,
-    thumbnailUrl: thumbUrl(video.youtubeId),
+    thumbnailUrl: thumb,
     uploadDate: video.publishedAt,
     embedUrl: `https://www.youtube.com/embed/${video.youtubeId}`,
     ...(video.durationSec ? { duration: `PT${video.durationSec}S` } : {}),
@@ -63,7 +64,7 @@ export default async function Watch({ params, searchParams }: PageProps<"/videos
     <div className={`wrap ${styles.layout}`} data-shorts={shorts || undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className={styles.stage}>
-        <Player key={video.youtubeId} id={video.youtubeId} title={video.title} tall={shorts} autoStart next={upNext && { href: videoPath(upNext.youtubeId, list), title: upNext.title }} />
+        <Player key={video.youtubeId} id={video.youtubeId} title={video.title} thumb={thumb} tall={shorts} autoStart next={upNext && { href: videoPath(upNext.youtubeId, list), title: upNext.title }} />
       </div>
       <article className={styles.info}>
         <h1>{video.title}</h1>

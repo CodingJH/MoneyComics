@@ -6,11 +6,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ENDED, isAutoNext, loadYouTubeApi, onSeek, PAUSED, PLAYER_HOST, PLAYING, savedPosition, savePosition, type YouTubePlayer,
 } from "@/lib/playback";
-import { formatDuration, thumbUrl, watchUrl } from "@/lib/site";
+import { formatDuration, watchUrl } from "@/lib/site";
 import { PlayIcon } from "./icons";
 import styles from "./Player.module.css";
 
-type Props = { id: string; title: string; tall?: boolean; autoStart?: boolean; next?: { href: string; title: string } };
+type Props = { id: string; title: string; thumb: string; tall?: boolean; autoStart?: boolean; next?: { href: string; title: string } };
 type Notice = { kind: "resumed"; at: number } | { kind: "next"; left: number } | { kind: "error" };
 
 const WAIT = 8;
@@ -20,7 +20,7 @@ const WAIT = 8;
  * 주소로 직접 들어온 경우에는 브라우저가 소리 나는 자동 재생을 막으므로 썸네일을 먼저 보여 준다.
  * 안내는 유튜브 약관에 맞게 영상 위를 가리지 않고 영상 아래에 보여 준다.
  */
-export default function Player({ id, title, tall = false, autoStart = false, next }: Props) {
+export default function Player({ id, title, thumb, tall = false, autoStart = false, next }: Props) {
   const router = useRouter();
   const [start, setStart] = useState<number | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -127,7 +127,7 @@ export default function Player({ id, title, tall = false, autoStart = false, nex
         </div>
       ) : (
         <button ref={(e) => { box.current = e; }} type="button" className={className} onClick={begin} aria-label={`${title} 재생`}>
-          <Image src={thumbUrl(id)} alt="" fill preload sizes="(max-width: 1000px) 100vw, 75vw" />
+          <Image src={thumb} alt="" fill preload sizes="(max-width: 1000px) 100vw, 75vw" />
           <span className={styles.play}><PlayIcon size={38} /></span>
         </button>
       )}
