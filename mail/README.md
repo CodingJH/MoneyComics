@@ -19,7 +19,7 @@
 | 계정 다시 입력 (mail-spring 창을 닫은 뒤) | `.\mail\start.cmd reset` |
 | 테스트를 통과해야 켜기 | `.\mail\start.cmd test` |
 
-비밀번호는 `mail/secrets.xml`에 Windows 암호화로 저장됩니다. 이 PC의 같은 Windows 계정에서만 풀리고, Git에는 올라가지 않습니다.
+비밀번호는 `mail/account/secrets.xml`에 Windows 암호화로 저장됩니다. 이 PC의 같은 Windows 계정에서만 풀리고, Git에는 올라가지 않습니다.
 
 ## 메일 계정
 
