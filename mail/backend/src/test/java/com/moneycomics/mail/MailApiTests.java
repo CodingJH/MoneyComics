@@ -57,6 +57,8 @@ class MailApiTests {
 		registry.add("mail.accounts[1].password", () -> "wrong");
 		registry.add("mail.accounts[1].imap.host", () -> "127.0.0.1");
 		registry.add("mail.accounts[1].imap.port", server::imapPort);
+		registry.add("mail.accounts[1].smtp.host", () -> "127.0.0.1");
+		registry.add("mail.accounts[1].smtp.port", server::smtpPort);
 	}
 
 	@AfterAll
@@ -214,7 +216,16 @@ class MailApiTests {
 	@Test
 	void explainsLoginFailure() throws Exception {
 		mvc.perform(get("/api/accounts/1/folders")).andExpect(status().isBadGateway())
-				.andExpect(jsonPath("$.detail", containsString("로그인")));
+				.andExpect(jsonPath("$.detail", containsString("로그인"))).andExpect(jsonPath("$.login.failures").value(1))
+				.andExpect(jsonPath("$.login.maxFailures").value(3)).andExpect(jsonPath("$.login.locked").value(false))
+				.andExpect(jsonPath("$.login.retryAfterSeconds").value(0));
+		int before = server.logins;
+		for (RequestBuilder request : List.<RequestBuilder>of(get("/api/accounts/1/messages"),
+				post("/api/accounts/1/login").header("Origin", ORIGIN),
+				multipart("/api/accounts/1/send").param("to", "a@example.com").header("Origin", ORIGIN))) {
+			mvc.perform(request).andExpect(status().isBadGateway()).andExpect(jsonPath("$.login.failures").value(1));
+		}
+		assertThat(server.logins).isEqualTo(before);
 		mvc.perform(get("/api/accounts/7/folders")).andExpect(status().isNotFound());
 	}
 

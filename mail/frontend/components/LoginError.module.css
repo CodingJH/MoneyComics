@@ -1,0 +1,5 @@
+.box { margin-bottom: 16px; padding: 20px; border-radius: 12px; background: #fdecef; color: #8f001d; }
+.box p + p { margin-top: 6px; color: var(--ink); }
+.box button { min-height: 44px; margin-top: 16px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--red); color: #fff; font-weight: 700; }
+.box button:hover { background: var(--red-dark); }
+.box button:disabled { background: #e3e7e3; color: var(--sub); cursor: default; }

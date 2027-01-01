@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
+import com.moneycomics.mail.LoginGuard.LoginFailedException;
 import com.moneycomics.mail.MailFolder.Role;
 import com.moneycomics.mail.MailProperties.Account;
 
@@ -60,18 +61,27 @@ class MailController {
 
 	private final MailSender sender;
 
+	private final ImapConnections connections;
+
 	private final DomainChecker domainChecker;
 
-	MailController(MailProperties properties, Mailbox mailbox, MailSender sender, DomainChecker domainChecker) {
+	MailController(MailProperties properties, Mailbox mailbox, MailSender sender, ImapConnections connections,
+			DomainChecker domainChecker) {
 		this.accounts = properties.accounts();
 		this.mailbox = mailbox;
 		this.sender = sender;
+		this.connections = connections;
 		this.domainChecker = domainChecker;
 	}
 
 	@GetMapping
 	List<AccountView> accounts() {
 		return accounts.stream().map(a -> new AccountView(accounts.indexOf(a), a.address(), a.name())).toList();
+	}
+
+	@PostMapping("/{id}/login")
+	void login(@PathVariable int id) throws Exception {
+		connections.retry(account(id));
 	}
 
 	@GetMapping("/{id}/folders")
@@ -131,6 +141,7 @@ class MailController {
 			@RequestParam(required = false) String replyFolder, @RequestParam(required = false) Long replyUid)
 			throws Exception {
 		Account account = account(id);
+		connections.requireSendable(account);
 		boolean reply = replyFolder != null && replyUid != null;
 		Mailbox.Thread thread = reply ? mailbox.thread(account, replyFolder, replyUid) : null;
 		MimeMessage sent = sender.send(account,
@@ -168,10 +179,17 @@ class MailController {
 
 	@ExceptionHandler
 	ProblemDetail onMailError(MessagingException e) {
-		log.warn("메일 서버 오류: {}", e.toString());
+		LoginFailedException login = e instanceof LoginFailedException l ? l : null;
+		if (login == null || login.attempted) {
+			log.warn("메일 서버 오류: {}", e.toString());
+		}
 		if (e instanceof AuthenticationFailedException) {
-			return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY,
+			ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY,
 					"메일 서버 로그인에 실패했습니다. IMAP/SMTP 사용 설정과 비밀번호(2단계 인증을 쓰면 앱 비밀번호)를 확인해 주세요.");
+			if (login != null) {
+				problem.setProperty("login", login.state);
+			}
+			return problem;
 		}
 		if (e instanceof SendFailedException) {
 			return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,

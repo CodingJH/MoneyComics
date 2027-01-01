@@ -87,6 +87,8 @@ class FakeMailServer implements AutoCloseable {
 
 	volatile int logins;
 
+	volatile String password = PASSWORD;
+
 	private final List<Socket> sockets = Collections.synchronizedList(new ArrayList<>());
 
 	private final ServerSocket imap;
@@ -185,7 +187,7 @@ class FakeMailServer implements AutoCloseable {
 			else if (upper.startsWith("AUTH PLAIN")) {
 				String token = line.length() > 11 ? line.substring(11) : ask(in, out);
 				String decoded = new String(java.util.Base64.getDecoder().decode(token), StandardCharsets.UTF_8);
-				send(out, decoded.endsWith("\0" + PASSWORD) ? "235 ok" : "535 5.7.8 bad credentials");
+				send(out, decoded.endsWith("\0" + password) ? "235 ok" : "535 5.7.8 bad credentials");
 			}
 			else if (upper.startsWith("MAIL FROM:")) {
 				from = line.substring(line.indexOf('<') + 1, line.indexOf('>'));
@@ -245,7 +247,7 @@ class FakeMailServer implements AutoCloseable {
 					case "CAPABILITY" -> send(out, "* CAPABILITY " + capabilities);
 					case "LOGIN" -> {
 						logins++;
-						done = args.get(1).equals(PASSWORD) ? done : "NO [AUTHENTICATIONFAILED] bad credentials";
+						done = args.get(1).equals(password) ? done : "NO [AUTHENTICATIONFAILED] bad credentials";
 					}
 					case "LIST" -> list(out, args.get(1));
 					case "STATUS" -> {
@@ -644,9 +646,12 @@ class FakeMailServer implements AutoCloseable {
 		out.write(s.getBytes(StandardCharsets.UTF_8));
 	}
 
-	/** 실제 계정 없이 화면을 볼 때 쓴다. 인수: IMAP 포트, SMTP 포트 */
+	/** 실제 계정 없이 화면을 볼 때 쓴다. 인수: IMAP 포트, SMTP 포트, 비밀번호(생략 가능) */
 	public static void main(String[] args) throws Exception {
 		FakeMailServer server = new FakeMailServer(Integer.parseInt(args[0]), Integer.parseInt(args[1]));
+		if (args.length > 2) {
+			server.password = args[2];
+		}
 		SampleMails.fill(server);
 		System.out.println("fake mail server ready");
 		Thread.currentThread().join();

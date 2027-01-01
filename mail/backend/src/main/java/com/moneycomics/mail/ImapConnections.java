@@ -1,12 +1,15 @@
 package com.moneycomics.mail;
 
+import java.time.InstantSource;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.moneycomics.mail.MailProperties.Account;
 import com.moneycomics.mail.MailProperties.Server;
 
 import jakarta.annotation.PreDestroy;
+import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.FolderClosedException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.StoreClosedException;
@@ -26,10 +29,30 @@ class ImapConnections {
 
 	private static final class Slot {
 
+		private final LoginGuard guard;
+
 		private IMAPStore store;
+
+		private Slot(LoginGuard guard) {
+			this.guard = guard;
+		}
+
+		private boolean connected() {
+			return store != null && store.isConnected();
+		}
 	}
 
+	private final InstantSource clock;
+
 	private final Map<String, Slot> slots = new ConcurrentHashMap<>();
+
+	ImapConnections() {
+		this(InstantSource.system());
+	}
+
+	ImapConnections(InstantSource clock) {
+		this.clock = clock;
+	}
 
 	/** 여러 번 실행해도 결과가 같은 작업용. 도중에 연결이 끊기면 다시 연결해 한 번 더 한다. */
 	<T> T read(Account account, Action<T> action) throws Exception {
@@ -42,12 +65,51 @@ class ImapConnections {
 	}
 
 	<T> T write(Account account, Action<T> action) throws Exception {
-		Slot slot = slots.computeIfAbsent(account.address(), k -> new Slot());
+		Slot slot = slot(account);
 		synchronized (slot) {
-			if (slot.store == null || !slot.store.isConnected()) {
-				slot.store = connect(account);
+			if (!slot.connected()) {
+				slot.guard.beforeLogin();
+				login(slot, account);
 			}
 			return action.run(slot.store);
+		}
+	}
+
+	/** 사용자가 "다시 시도"를 눌렀을 때 한 번 로그인한다. */
+	void retry(Account account) throws MessagingException {
+		Slot slot = slot(account);
+		synchronized (slot) {
+			if (!slot.connected()) {
+				slot.guard.beforeRetry();
+				login(slot, account);
+			}
+		}
+	}
+
+	/** 받기에 실패한 비밀번호를 보내기에도 쓰는 계정이면, 발송 서버에 또 틀린 로그인을 보내지 않게 막는다. */
+	void requireSendable(Account account) throws MessagingException {
+		Server imap = account.imap();
+		Server smtp = account.smtp();
+		if (!Objects.equals(imap.username(), smtp.username()) || !Objects.equals(imap.password(), smtp.password())) {
+			return;
+		}
+		Slot slot = slot(account);
+		synchronized (slot) {
+			slot.guard.requireNoFailure();
+		}
+	}
+
+	private Slot slot(Account account) {
+		return slots.computeIfAbsent(account.address(), k -> new Slot(new LoginGuard(clock)));
+	}
+
+	private static void login(Slot slot, Account account) throws MessagingException {
+		try {
+			slot.store = connect(account);
+			slot.guard.succeeded();
+		}
+		catch (AuthenticationFailedException e) {
+			throw slot.guard.failed(e);
 		}
 	}
 

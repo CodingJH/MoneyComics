@@ -26,6 +26,15 @@ export type DomainItem = {
 };
 export type DomainReport = { domain: string; managed: boolean; smtpHost: string; items: DomainItem[] };
 
+/** 메일 서버 로그인에 실패했을 때 백엔드가 알려 주는 상태. locked면 자동 접속을 멈춘 것이다. */
+export type LoginState = { failures: number; maxFailures: number; locked: boolean; retryAfterSeconds: number };
+
+export class ApiError extends Error {
+  constructor(message: string, readonly login?: LoginState) {
+    super(message);
+  }
+}
+
 /** 실패하면 백엔드가 알려 준 이유를 담아 오류를 던진다. */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
@@ -38,13 +47,16 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const text = await response.text();
   if (!response.ok) {
     let detail = "";
+    let login: LoginState | undefined;
     try {
-      detail = JSON.parse(text).detail ?? "";
+      const problem = JSON.parse(text);
+      detail = problem.detail ?? "";
+      login = problem.login;
     } catch {
       // 백엔드가 꺼져 있으면 JSON이 아닌 응답이 온다.
     }
     if (response.status === 413) detail = "첨부파일은 모두 합쳐 18MB까지 보낼 수 있습니다.";
-    throw new Error(detail || "요청을 처리하지 못했습니다. 백엔드가 켜져 있는지 확인해 주세요.");
+    throw new ApiError(detail || "요청을 처리하지 못했습니다. 백엔드가 켜져 있는지 확인해 주세요.", login);
   }
   return (text ? JSON.parse(text) : undefined) as T;
 }

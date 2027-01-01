@@ -3,10 +3,11 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { type Account, type Folder, type Role, query } from "@/lib/api";
+import { type Account, type Folder, type Role, ApiError, api, query } from "@/lib/api";
 import { useLoad } from "@/lib/useLoad";
 import Composer, { type Draft } from "./Composer";
 import DomainCheck from "./DomainCheck";
+import LoginError from "./LoginError";
 import MessageList from "./MessageList";
 import Reader from "./Reader";
 import { DraftIcon, FolderIcon, InboxIcon, JunkIcon, PenIcon, SearchIcon, SentIcon, ShieldIcon, TrashIcon } from "./icons";
@@ -34,6 +35,7 @@ export default function MailApp() {
   const account = accounts.data?.find((a) => String(a.id) === (params.get("a") ?? "0")) ?? accounts.data?.[0];
   const base = account ? `/api/accounts/${account.id}` : null;
   const folders = useLoad<Folder[]>(base && `${base}/folders`, tick);
+  const loginLocked = folders.login?.locked ?? false;
 
   const folderId = params.get("folder") ?? "INBOX";
   const q = params.get("q") ?? "";
@@ -44,16 +46,27 @@ export default function MailApp() {
   const a = String(account?.id ?? 0);
   const listParams = { a, folder: folderId, ...(q && { q }), ...(page > 1 && { page: String(page) }) };
 
+  // 로그인이 계속 실패해 잠기면 자동 확인을 멈춘다. "다시 시도"로 로그인되면 다시 시작한다.
   useEffect(() => {
+    if (loginLocked) return;
     const timer = setInterval(() => document.visibilityState === "visible" && refresh(), REFRESH_MS);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, loginLocked]);
 
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
+
+  async function retryLogin() {
+    try {
+      await api(`${base}/login`, { method: "POST" });
+    } catch (e) {
+      if (!(e instanceof ApiError && e.login)) setNotice((e as Error).message);
+    }
+    refresh();
+  }
 
   function compose(next: Omit<Draft, "account">) {
     if (!account) return;
@@ -112,8 +125,10 @@ export default function MailApp() {
       </nav>
 
       <main className={styles.main}>
-        {folders.error && !domainView && <p className={styles.error} role="alert">{folders.error}</p>}
-        {domainView ? <DomainCheck base={base} /> : uid ? (
+        {folders.error && !domainView && (folders.login
+          ? <LoginError key={a} login={folders.login} message={folders.error} onRetry={retryLogin} />
+          : <p className={styles.error} role="alert">{folders.error}</p>)}
+        {domainView ? <DomainCheck base={base} /> : folders.login && !folders.data ? null : uid ? (
           <Reader
             key={`${a}:${folderId}:${uid}`}
             base={base}
