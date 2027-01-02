@@ -14,6 +14,7 @@ import com.moneycomics.mail.MailProperties.Server;
 import com.moneycomics.mail.MailWatcher.Listener;
 import com.moneycomics.mail.MailWatcher.Timing;
 
+import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -123,6 +124,26 @@ class MailWatcherTests {
 		until(() -> server.logins == 1);
 		Thread.sleep(600);
 		assertThat(server.logins).isEqualTo(1);
+	}
+
+	@Test
+	void tellsTheScreenHowSavingTheSentMailWent() throws Exception {
+		MimeMessage sent = FakeMailServer.parse("Message-ID: <s@x>\r\nSubject: s\r\n\r\nhi\r\n".getBytes());
+		AfterSend afterSend = new AfterSend(new Mailbox(new ImapConnections(InstantSource.system())), watcher);
+		watcher.listen(account, listener);
+		afterSend.finish(account, sent, null, null);
+		assertThat(events.poll(3, TimeUnit.SECONDS)).isEqualTo(AfterSend.DONE);
+		assertThat(server.boxes.get("Sent").mails).hasSize(1);
+
+		// 화면이 잠깐 끊긴 사이의 실패도 다시 연결되면 알린다.
+		watcher.unlisten(account, listener);
+		server.boxes.get("Sent").mails.clear();
+		server.full = true;
+		afterSend.finish(account, sent, null, null);
+		afterSend.close();
+		assertThat(events).isEmpty();
+		watcher.listen(account, listener);
+		assertThat(events.poll(3, TimeUnit.SECONDS)).isEqualTo(AfterSend.NOT_SAVED);
 	}
 
 	@Test

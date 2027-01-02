@@ -7,7 +7,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import com.moneycomics.mail.MailFolder.Role;
@@ -71,6 +73,16 @@ class Mailbox {
 
 	private static final SearchTerm NOT_DELETED = new FlagTerm(new Flags(Flag.DELETED), false);
 
+	private static final int MAX_THREADS = 500;
+
+	/** 읽은 메일의 대화 정보. 답장할 때 서버에 다시 묻지 않는다. */
+	private final Map<String, Thread> threads = Collections.synchronizedMap(new LinkedHashMap<>() {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<String, Thread> eldest) {
+			return size() > MAX_THREADS;
+		}
+	});
+
 	private final ImapConnections connections;
 
 	Mailbox(ImapConnections connections) {
@@ -114,17 +126,18 @@ class Mailbox {
 
 	Detail message(Account account, String folderId, long uid) throws Exception {
 		return connections.read(account, store -> inFolder(store, folderId, Folder.READ_ONLY, folder -> {
-			return details(folder, new Message[] { find(folder, uid) }, true).getFirst();
+			return details(account, folder, new Message[] { find(folder, uid) }, true).getFirst();
 		}));
 	}
 
 	/** 화면이 미리 받아 둘 메일들. 없는 메일과 큰 메일은 빼고 돌려준다. 읽음 표시는 하지 않는다. */
 	List<Detail> smallMessages(Account account, String folderId, List<Long> uids) throws Exception {
 		return connections.read(account, store -> inFolder(store, folderId, Folder.READ_ONLY,
-				folder -> details(folder, find(folder, uids), false)));
+				folder -> details(account, folder, find(folder, uids), false)));
 	}
 
-	private static List<Detail> details(IMAPFolder folder, Message[] messages, boolean includeLarge) throws Exception {
+	private List<Detail> details(Account account, IMAPFolder folder, Message[] messages, boolean includeLarge)
+			throws Exception {
 		folder.fetch(messages, listProfile());
 		List<Message> small = new ArrayList<>();
 		List<Message> chosen = new ArrayList<>();
@@ -142,6 +155,9 @@ class Mailbox {
 		FetchProfile whole = new FetchProfile();
 		whole.add(IMAPFolder.FetchProfileItem.MESSAGE);
 		folder.fetch(small.toArray(Message[]::new), whole);
+		for (Message message : small) {
+			threads.put(threadKey(account, folder.getFullName(), folder.getUID(message)), thread(message));
+		}
 		List<Detail> result = new ArrayList<>();
 		for (int i = 0; i < chosen.size(); i++) {
 			Message message = chosen.get(i);
@@ -175,10 +191,18 @@ class Mailbox {
 	}
 
 	Thread thread(Account account, String folderId, long uid) throws Exception {
-		return connections.read(account, store -> inFolder(store, folderId, Folder.READ_ONLY, folder -> {
-			MimeMessage message = (MimeMessage) find(folder, uid);
-			return new Thread(message.getMessageID(), message.getHeader("References", " "));
-		}));
+		Thread known = threads.get(threadKey(account, folderId, uid));
+		return known != null ? known : connections.read(account,
+				store -> inFolder(store, folderId, Folder.READ_ONLY, folder -> thread(find(folder, uid))));
+	}
+
+	private static Thread thread(Message message) throws MessagingException {
+		MimeMessage mime = (MimeMessage) message;
+		return new Thread(mime.getMessageID(), mime.getHeader("References", " "));
+	}
+
+	private static String threadKey(Account account, String folderId, long uid) {
+		return account.address() + "\n" + folderId + "\n" + uid;
 	}
 
 	void setFlag(Account account, String folderId, List<Long> uids, Flag flag, boolean value) throws Exception {

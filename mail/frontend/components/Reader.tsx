@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Account, type Detail, type Person, type Role, postJson, query } from "@/lib/api";
 import { fullDate, personInput, personText } from "@/lib/format";
-import { detailPath, patchCached, useLoad } from "@/lib/useLoad";
+import { deleteForever, detailPath, moveAway, patchCached, useLoad } from "@/lib/useLoad";
 import type { Draft } from "./Composer";
 import { BackIcon, ClipIcon } from "./icons";
 import styles from "./Reader.module.css";
@@ -35,12 +35,18 @@ export default function Reader({ base, account, folderId, role, uid, onBack, onC
     }, () => {});
   }, [unread, base, folderId, uid, onChanged]);
 
-  async function act(action: string, done: string) {
+  /** 기다리지 않고 목록으로 돌아간다. 실패하면 메일이 목록에 다시 나타난다. */
+  function move(to: string, done: string) {
+    const moving = moveAway(base, folderId, [uid], to);
+    onBack();
+    moving.then(() => onNotice(done), (e: Error) => onNotice(`옮기지 못했습니다. ${e.message}`)).finally(onChanged);
+  }
+
+  async function erase() {
     setBusy(true);
     try {
-      await postJson(`${base}/messages/${action}`, { folder: folderId, uids: [uid] });
-      patchCached(base, folderId, uid, null);
-      onNotice(done);
+      await deleteForever(base, folderId, [uid]);
+      onNotice("완전히 지웠습니다.");
       onChanged();
       onBack();
     } catch (e) {
@@ -81,10 +87,10 @@ export default function Reader({ base, account, folderId, role, uid, onBack, onC
         {back}
         <button type="button" onClick={() => reply(false)}>답장</button>
         {summary.to.length + data.cc.length > 1 && <button type="button" onClick={() => reply(true)}>전체 답장</button>}
-        {(role === "JUNK" || role === "TRASH") && <button type="button" disabled={busy} onClick={() => act("move?to=INBOX", "받은편지함으로 옮겼습니다.")}>받은편지함으로</button>}
+        {(role === "JUNK" || role === "TRASH") && <button type="button" disabled={busy} onClick={() => move("INBOX", "받은편지함으로 옮겼습니다.")}>받은편지함으로</button>}
         {role === "TRASH" ? (
-          <button type="button" disabled={busy} onClick={() => confirm("이 메일을 완전히 지울까요? 되돌릴 수 없습니다.") && act("delete", "완전히 지웠습니다.")}>완전히 삭제</button>
-        ) : <button type="button" disabled={busy} onClick={() => act("move?to=TRASH", "휴지통으로 옮겼습니다.")}>삭제</button>}
+          <button type="button" disabled={busy} onClick={() => confirm("이 메일을 완전히 지울까요? 되돌릴 수 없습니다.") && erase()}>완전히 삭제</button>
+        ) : <button type="button" disabled={busy} onClick={() => move("TRASH", "휴지통으로 옮겼습니다.")}>삭제</button>}
       </div>
       <h1 className={styles.subject}>{summary.subject || "(제목 없음)"}</h1>
       <div className={styles.meta}>

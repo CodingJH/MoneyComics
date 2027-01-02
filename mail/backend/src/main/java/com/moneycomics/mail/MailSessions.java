@@ -27,6 +27,8 @@ final class MailSessions {
 	static Session smtp(Account account) {
 		Properties p = common("smtp", account.smtp(), 465);
 		p.setProperty("mail.smtp.auth", "true");
+		// 서버가 메일을 받았다고 답한 뒤의 끝인사는 기다리지 않는다.
+		p.setProperty("mail.smtp.quitwait", "false");
 		// 메일 헤더에 이 PC의 이름이 남지 않게 한다.
 		p.setProperty("mail.smtp.localhost", account.domain());
 		return Session.getInstance(p);

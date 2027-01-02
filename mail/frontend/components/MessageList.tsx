@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { type MessagePage, type Role, postJson } from "@/lib/api";
 import { displayName, fullDate, shortDate } from "@/lib/format";
-import { patchCached, preloadDetails, useLoad } from "@/lib/useLoad";
+import { deleteForever, isGone, moveAway, patchCached, preloadDetails, useLoad } from "@/lib/useLoad";
 import { BackIcon, ClipIcon, NextIcon, RefreshIcon, StarIcon } from "./icons";
 import styles from "./MessageList.module.css";
 
@@ -18,32 +18,46 @@ type Props = {
   onOpen: (uid: number) => void;
   onPage: (page: number) => void;
   onChanged: () => void;
+  onSettled: (tick: number) => void;
   onNotice: (message: string) => void;
 };
 
-export default function MessageList({ base, folderId, title, role, path, q, tick, onOpen, onPage, onChanged, onNotice }: Props) {
-  const { data, error, loading } = useLoad<MessagePage>(path, tick, "stale");
+export default function MessageList({ base, folderId, title, role, path, q, tick, onOpen, onPage, onChanged, onSettled, onNotice }: Props) {
+  const { data, error, loading, settled } = useLoad<MessagePage>(path, tick, "stale");
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (settled !== undefined) onSettled(settled);
+  }, [settled, onSettled]);
 
   // 누르자마자 열리도록 위쪽 메일의 본문을 미리 받는다. 못 받아도 열 때 다시 받는다.
   useEffect(() => {
     if (!data) return;
-    const timer = setTimeout(() => preloadDetails(base, folderId, data.items).catch(() => {}), 300);
+    const timer = setTimeout(() => preloadDetails(base, folderId, data.items.filter((m) => !isGone(base, folderId, m.uid))).catch(() => {}), 300);
     return () => clearTimeout(timer);
   }, [data, base, folderId]);
 
-  const items = data?.items ?? [];
+  const items = data?.items.filter((m) => !isGone(base, folderId, m.uid)) ?? [];
+  const total = data ? data.total - (data.items.length - items.length) : 0;
   const uids = items.filter((m) => selected.has(m.uid)).map((m) => m.uid);
   const outgoing = role === "SENT" || role === "DRAFTS";
   const lastPage = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1;
 
+  /** 기다리지 않고 목록에서 먼저 뺀다. 실패하면 다시 나타난다. */
+  function move(to: string, done: string) {
+    const moving = moveAway(base, folderId, uids, to);
+    setSelected(new Set());
+    moving.then(() => onNotice(done), (e: Error) => onNotice(`옮기지 못했습니다. ${e.message}`)).finally(onChanged);
+  }
+
   async function act(action: string, targets: number[], done?: string) {
     setBusy(true);
     try {
-      await postJson(`${base}/messages/${action}`, { folder: folderId, uids: targets });
+      if (action === "delete") await deleteForever(base, folderId, targets);
+      else await postJson(`${base}/messages/${action}`, { folder: folderId, uids: targets });
       const change = action.startsWith("seen") ? { seen: action.endsWith("true") } : action.startsWith("flagged") ? { flagged: action.endsWith("true") } : null;
-      targets.forEach((uid) => patchCached(base, folderId, uid, change));
+      if (change) targets.forEach((uid) => patchCached(base, folderId, uid, change));
       if (done) onNotice(done);
       if (targets === uids) setSelected(new Set());
       onChanged();
@@ -64,7 +78,7 @@ export default function MessageList({ base, folderId, title, role, path, q, tick
     <section>
       <div className={styles.top}>
         <h1>{q ? `‘${q}’ 검색 결과` : title}</h1>
-        {data && <span>{data.total.toLocaleString("ko-KR")}통</span>}
+        {data && <span>{total.toLocaleString("ko-KR")}통</span>}
       </div>
       <div className={styles.tools}>
         <input
@@ -77,11 +91,11 @@ export default function MessageList({ base, folderId, title, role, path, q, tick
           <>
             <button type="button" disabled={busy} onClick={() => act("seen?value=true", uids)}>읽음</button>
             <button type="button" disabled={busy} onClick={() => act("seen?value=false", uids)}>안 읽음</button>
-            {(role === "JUNK" || role === "TRASH") && <button type="button" disabled={busy} onClick={() => act("move?to=INBOX", uids, "받은편지함으로 옮겼습니다.")}>받은편지함으로</button>}
-            {(role === "INBOX" || role === "OTHER") && <button type="button" disabled={busy} onClick={() => act("move?to=JUNK", uids, "스팸함으로 옮겼습니다.")}>스팸</button>}
+            {(role === "JUNK" || role === "TRASH") && <button type="button" disabled={busy} onClick={() => move("INBOX", "받은편지함으로 옮겼습니다.")}>받은편지함으로</button>}
+            {(role === "INBOX" || role === "OTHER") && <button type="button" disabled={busy} onClick={() => move("JUNK", "스팸함으로 옮겼습니다.")}>스팸</button>}
             {role === "TRASH" ? (
               <button type="button" disabled={busy} onClick={() => confirm(`${uids.length}통을 완전히 지울까요? 되돌릴 수 없습니다.`) && act("delete", uids, "완전히 지웠습니다.")}>완전히 삭제</button>
-            ) : <button type="button" disabled={busy} onClick={() => act("move?to=TRASH", uids, "휴지통으로 옮겼습니다.")}>삭제</button>}
+            ) : <button type="button" disabled={busy} onClick={() => move("TRASH", "휴지통으로 옮겼습니다.")}>삭제</button>}
           </>
         ) : <button type="button" className={styles.icon} aria-label="새로 고침" title="새로 고침" onClick={onChanged}><RefreshIcon /></button>}
       </div>

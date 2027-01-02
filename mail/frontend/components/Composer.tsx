@@ -66,8 +66,8 @@ export default function Composer({ draft, onClose, onSent }: Props) {
     setSending(true);
     setError("");
     try {
-      const { savedToSent } = await api<{ savedToSent: boolean }>(`/api/accounts/${draft.account.id}/send`, { method: "POST", body: form });
-      onSent(savedToSent ? "메일을 보냈습니다." : "메일은 보냈지만 보낸편지함에 저장하지 못했습니다.");
+      await api<void>(`/api/accounts/${draft.account.id}/send`, { method: "POST", body: form });
+      onSent("메일을 보냈습니다.");
     } catch (err) {
       setError((err as Error).message);
       setSending(false);

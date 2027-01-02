@@ -201,7 +201,7 @@ class MailApiTests {
 				.param("to", "\"김, 철수\" <kim@example.co.kr>; lee@example.com").param("bcc", "hidden@example.com")
 				.param("subject", "Re: 광고 협업\r\nX-Injected: 1").param("text", "안녕하세요.\n<b>감사합니다</b>")
 				.param("replyFolder", "INBOX").param("replyUid", "37").header("Origin", ORIGIN))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.savedToSent").value(true));
+				.andExpect(status().isOk());
 
 		FakeMailServer.Delivery delivery = server.deliveries.getFirst();
 		assertThat(delivery.to()).containsExactly("kim@example.co.kr", "lee@example.com", "hidden@example.com");
@@ -220,6 +220,10 @@ class MailApiTests {
 		assertThat(body.html()).contains("&lt;b&gt;감사합니다&lt;/b&gt;");
 		assertThat(body.attachments()).extracting(MessageParser.Attachment::name).containsExactly("견적서 최종.pdf");
 
+		// 저장과 답장 표시는 뒤에서 한다.
+		for (int i = 0; i < 500 && !server.boxes.get("INBOX").mails.get(36).flags.contains("\\Answered"); i++) {
+			Thread.sleep(10);
+		}
 		assertThat(server.boxes.get("Sent").mails).hasSize(1);
 		assertThat(server.boxes.get("Sent").mails.getFirst().flags).contains("\\Seen");
 		assertThat(server.boxes.get("INBOX").mails.get(36).flags).contains("\\Answered");

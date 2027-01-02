@@ -3,6 +3,7 @@ package com.moneycomics.mail;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -64,6 +65,9 @@ class MailWatcher {
 
 	private final Map<String, Watch> watches = new HashMap<>();
 
+	/** 화면이 끊겨 전하지 못한 소식. 다시 연결되면 전한다. */
+	private final Map<String, Set<String>> undelivered = new HashMap<>();
+
 	private final Set<SseEmitter> emitters = new CopyOnWriteArraySet<>();
 
 	private final ScheduledExecutorService ticker = Executors
@@ -98,7 +102,23 @@ class MailWatcher {
 	}
 
 	synchronized void listen(Account account, Listener listener) {
-		watches.computeIfAbsent(account.address(), k -> new Watch(account)).listeners.add(listener);
+		Watch watch = watches.computeIfAbsent(account.address(), k -> new Watch(account));
+		watch.listeners.add(listener);
+		Set<String> events = undelivered.remove(account.address());
+		if (events != null) {
+			events.forEach(watch::send);
+		}
+	}
+
+	/** 이 계정을 보고 있는 모든 화면에 소식을 전한다. */
+	synchronized void tell(Account account, String event) {
+		Watch watch = watches.get(account.address());
+		if (watch != null) {
+			watch.send(event);
+		}
+		if (watch == null || watch.listeners.isEmpty()) {
+			undelivered.computeIfAbsent(account.address(), k -> new LinkedHashSet<>()).add(event);
+		}
 	}
 
 	synchronized void unlisten(Account account, Listener listener) {

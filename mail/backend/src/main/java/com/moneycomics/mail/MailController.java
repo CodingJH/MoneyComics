@@ -47,10 +47,6 @@ class MailController {
 	record Selection(String folder, List<Long> uids) {
 	}
 
-	/** savedToSent가 false면 메일은 갔지만 보낸편지함에 남기지 못한 것이다. */
-	record SendResult(boolean savedToSent) {
-	}
-
 	private static final Logger log = LoggerFactory.getLogger(MailController.class);
 
 	/** 브라우저가 본문 그림으로 보여 줘도 되는 형식. SVG는 스크립트를 담을 수 있어 뺀다. */
@@ -66,17 +62,20 @@ class MailController {
 
 	private final MailSender sender;
 
+	private final AfterSend afterSend;
+
 	private final ImapConnections connections;
 
 	private final MailWatcher watcher;
 
 	private final DomainChecker domainChecker;
 
-	MailController(MailProperties properties, Mailbox mailbox, MailSender sender, ImapConnections connections,
-			MailWatcher watcher, DomainChecker domainChecker) {
+	MailController(MailProperties properties, Mailbox mailbox, MailSender sender, AfterSend afterSend,
+			ImapConnections connections, MailWatcher watcher, DomainChecker domainChecker) {
 		this.accounts = properties.accounts();
 		this.mailbox = mailbox;
 		this.sender = sender;
+		this.afterSend = afterSend;
 		this.connections = connections;
 		this.watcher = watcher;
 		this.domainChecker = domainChecker;
@@ -159,8 +158,9 @@ class MailController {
 		mailbox.deleteForever(account(id), selection.folder(), selection.uids());
 	}
 
+	/** 발송 서버가 받으면 바로 끝난다. 보낸편지함 저장은 뒤에서 하고 결과를 events로 알린다. */
 	@PostMapping("/{id}/send")
-	SendResult send(@PathVariable int id, @RequestParam String to, @RequestParam(defaultValue = "") String cc,
+	void send(@PathVariable int id, @RequestParam String to, @RequestParam(defaultValue = "") String cc,
 			@RequestParam(defaultValue = "") String bcc, @RequestParam(defaultValue = "") String subject,
 			@RequestParam(defaultValue = "") String text, @RequestParam(required = false) List<MultipartFile> files,
 			@RequestParam(required = false) String replyFolder, @RequestParam(required = false) Long replyUid)
@@ -171,23 +171,7 @@ class MailController {
 		Mailbox.Thread thread = reply ? mailbox.thread(account, replyFolder, replyUid) : null;
 		MimeMessage sent = sender.send(account,
 				new MailSender.Draft(to, cc, bcc, subject, text, files == null ? List.of() : files), thread);
-		// 여기부터는 이미 발송된 뒤다. 실패를 오류로 알리면 같은 메일을 또 보내게 되므로 따로 알린다.
-		if (reply) {
-			try {
-				mailbox.setFlag(account, replyFolder, List.of(replyUid), Flag.ANSWERED, true);
-			}
-			catch (Exception e) {
-				log.warn("답장 표시를 남기지 못했습니다: {}", e.toString());
-			}
-		}
-		try {
-			mailbox.saveSent(account, sent);
-			return new SendResult(true);
-		}
-		catch (Exception e) {
-			log.warn("보낸편지함에 저장하지 못했습니다: {}", e.toString());
-			return new SendResult(false);
-		}
+		afterSend.finish(account, sent, replyFolder, reply ? replyUid : null);
 	}
 
 	@GetMapping("/{id}/domain")

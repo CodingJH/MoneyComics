@@ -30,14 +30,18 @@ function go(values: Record<string, string>) {
 export default function MailApp() {
   const params = useSearchParams();
   const [tick, setTick] = useState(0);
+  const [foldersTick, setFoldersTick] = useState(-1);
   const [draft, setDraft] = useState<(Draft & { key: number }) | null>(null);
   const [notice, setNotice] = useState("");
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
+  const settle = useCallback((done: number) => setFoldersTick((old) => Math.max(old, done)), []);
+
   const accounts = useLoad<Account[]>("/api/accounts");
   const account = accounts.data?.find((a) => String(a.id) === (params.get("a") ?? "0")) ?? accounts.data?.[0];
   const base = account ? `/api/accounts/${account.id}` : null;
-  const folders = useLoad<Folder[]>(base && `${base}/folders`, tick, "stale");
+  const folders = useLoad<Folder[]>(base && foldersTick >= 0 ? `${base}/folders` : null, foldersTick, "stale");
+  const loginFailed = folders.login !== undefined && !folders.data;
   const loginLocked = folders.login?.locked ?? false;
 
   const folderId = params.get("folder") ?? "INBOX";
@@ -48,6 +52,12 @@ export default function MailApp() {
   const folder = folders.data?.find((f) => f.id === folderId);
   const a = String(account?.id ?? 0);
   const listParams = { a, folder: folderId, ...(q && { q }), ...(page > 1 && { page: String(page) }) };
+
+  // 메일 서버는 한 번에 하나씩 처리한다. 메일 목록이 있는 화면에서는 목록을 먼저 받고, 그다음에 편지함 정보를 받는다.
+  const listVisible = !domainView && !uid && !loginFailed;
+  useEffect(() => {
+    if (!listVisible) settle(tick);
+  }, [listVisible, tick, settle]);
 
   // 로그인이 계속 실패해 잠기면 자동 확인을 멈춘다. "다시 시도"로 로그인되면 다시 시작한다.
   useEffect(() => {
@@ -65,6 +75,8 @@ export default function MailApp() {
     const connect = () => {
       source = new EventSource(`${base}/events`);
       source.addEventListener("new-mail", refresh);
+      source.addEventListener("changed", refresh);
+      source.addEventListener("not-saved", () => setNotice("메일은 보냈지만 보낸편지함에 저장하지 못했습니다."));
       source.onerror = () => {
         // 잠깐 끊긴 것은 브라우저가 스스로 다시 잇는다. 포기했을 때만 새로 연결한다.
         if (source.readyState === EventSource.CLOSED) timer = setTimeout(connect, RECONNECT_MS);
@@ -173,7 +185,7 @@ export default function MailApp() {
         {folders.error && !domainView && (folders.login
           ? <LoginError key={a} login={folders.login} message={folders.error} onRetry={retryLogin} />
           : <p className={styles.error} role="alert">{folders.error}</p>)}
-        {domainView ? <DomainCheck base={base} /> : folders.login && !folders.data ? null : uid ? (
+        {domainView ? <DomainCheck base={base} /> : loginFailed ? null : uid ? (
           <Reader
             key={`${a}:${folderId}:${uid}`}
             base={base}
@@ -191,14 +203,15 @@ export default function MailApp() {
             key={`${a}:${folderId}:${q}:${page}`}
             base={base}
             folderId={folderId}
-            title={folder?.label ?? "받은편지함"}
-            role={folder?.role ?? "OTHER"}
+            title={folder?.label ?? (folderId === "INBOX" ? "받은편지함" : "편지함")}
+            role={folder?.role ?? (folderId === "INBOX" ? "INBOX" : "OTHER")}
             path={listPath(base, folderId, q, page)}
             q={q}
             tick={tick}
             onOpen={(id) => go({ ...listParams, uid: String(id) })}
             onPage={(p) => go({ ...listParams, page: String(p) })}
             onChanged={refresh}
+            onSettled={settle}
             onNotice={setNotice}
           />
         )}
@@ -212,7 +225,6 @@ export default function MailApp() {
           onSent={(message) => {
             setDraft(null);
             setNotice(message);
-            refresh();
           }}
         />
       )}

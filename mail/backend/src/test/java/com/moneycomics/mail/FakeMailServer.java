@@ -93,6 +93,9 @@ class FakeMailServer implements AutoCloseable {
 
 	volatile int logins;
 
+	/** true면 메일을 편지함에 저장하지 못하는 상황을 흉내 낸다. */
+	volatile boolean full;
+
 	/** 지금까지 받은 IMAP 명령 수. 먼 서버에서는 이 수가 곧 기다리는 시간이다. */
 	volatile int commands;
 
@@ -338,6 +341,10 @@ class FakeMailServer implements AutoCloseable {
 						expunge(out, box, chosen.stream().filter(m -> m.flags.contains("\\Deleted")).toList());
 					}
 					case "APPEND" -> {
+						if (full) {
+							done = "NO [OVERQUOTA] mailbox is full";
+							break;
+						}
 						Mail mail = boxes.get(args.get(0)).add(args.getLast().getBytes(StandardCharsets.ISO_8859_1));
 						args.stream().filter(a -> a.startsWith("\\")).forEach(mail.flags::add);
 					}
