@@ -17,6 +17,7 @@ const ICONS: Record<Role, typeof InboxIcon> = {
   INBOX: InboxIcon, SENT: SentIcon, DRAFTS: DraftIcon, JUNK: JunkIcon, TRASH: TrashIcon, OTHER: FolderIcon,
 };
 const REFRESH_MS = 60_000;
+const RECONNECT_MS = 10_000;
 const PRELOAD_DELAY_MS = 1_500;
 const PRELOADED: Role[] = ["INBOX", "SENT", "JUNK", "TRASH", "DRAFTS"];
 
@@ -54,6 +55,27 @@ export default function MailApp() {
     const timer = setInterval(() => document.visibilityState === "visible" && refresh(), REFRESH_MS);
     return () => clearInterval(timer);
   }, [refresh, loginLocked]);
+
+  // 새 메일이 오면 백엔드가 바로 알려 준다. 위의 1분마다 확인은 이 연결이 끊겼을 때를 대비한 것이다.
+  const ready = folders.data !== undefined && !folders.login;
+  useEffect(() => {
+    if (!base || !ready) return;
+    let source: EventSource;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const connect = () => {
+      source = new EventSource(`${base}/events`);
+      source.addEventListener("new-mail", refresh);
+      source.onerror = () => {
+        // 잠깐 끊긴 것은 브라우저가 스스로 다시 잇는다. 포기했을 때만 새로 연결한다.
+        if (source.readyState === EventSource.CLOSED) timer = setTimeout(connect, RECONNECT_MS);
+      };
+    };
+    connect();
+    return () => {
+      source.close();
+      clearTimeout(timer);
+    };
+  }, [base, ready, refresh]);
 
   // 지금 보는 화면을 먼저 받은 뒤, 나머지 편지함을 하나씩 미리 받아 둔다.
   const ids = PRELOADED.flatMap((role) => folders.data?.filter((f) => f.role === role).map((f) => f.id) ?? []).join("\n");

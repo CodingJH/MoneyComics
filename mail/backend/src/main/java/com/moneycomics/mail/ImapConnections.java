@@ -120,9 +120,30 @@ class ImapConnections {
 		return slots.computeIfAbsent(account.address(), k -> new Slot(new LoginGuard(clock)));
 	}
 
+	/** 새 메일 알림처럼 오래 붙들고 있을 연결을 따로 연다. 로그인 실패 횟수는 함께 센다. 다 쓰면 부른 쪽이 닫는다. */
+	IMAPStore openSeparate(Account account, Duration timeout) throws MessagingException {
+		Slot slot = slot(account);
+		synchronized (slot) {
+			slot.guard.beforeLogin();
+		}
+		// 로그인하는 동안 화면의 요청을 막지 않도록 잠그지 않는다.
+		try {
+			IMAPStore store = connect(account, timeout);
+			synchronized (slot) {
+				slot.guard.succeeded();
+			}
+			return store;
+		}
+		catch (AuthenticationFailedException e) {
+			synchronized (slot) {
+				throw slot.guard.failed(e);
+			}
+		}
+	}
+
 	private static void login(Slot slot, Account account) throws MessagingException {
 		try {
-			slot.store = connect(account);
+			slot.store = connect(account, MailSessions.TIMEOUT);
 			slot.guard.succeeded();
 		}
 		catch (AuthenticationFailedException e) {
@@ -130,9 +151,9 @@ class ImapConnections {
 		}
 	}
 
-	private static IMAPStore connect(Account account) throws MessagingException {
+	private static IMAPStore connect(Account account, Duration timeout) throws MessagingException {
 		Server server = account.imap();
-		IMAPStore store = (IMAPStore) MailSessions.imap(account).getStore("imap");
+		IMAPStore store = (IMAPStore) MailSessions.imap(account, timeout).getStore("imap");
 		store.connect(server.host(), server.port(), server.username(), server.password());
 		return store;
 	}

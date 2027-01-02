@@ -83,7 +83,13 @@ class FakeMailServer implements AutoCloseable {
 
 	final List<Delivery> deliveries = Collections.synchronizedList(new ArrayList<>());
 
-	volatile String capabilities = "IMAP4rev1 MOVE UIDPLUS";
+	volatile String capabilities = "IMAP4rev1 MOVE UIDPLUS IDLE";
+
+	/** true면 연결은 둔 채 아무 답도 하지 않는다. 인터넷이 소리 없이 끊긴 상황이다. 새 연결이 오면 풀린다. */
+	volatile boolean silent;
+
+	/** 새 메일 소식을 기다리는(IDLE) 연결들. */
+	private final List<OutputStream> idlers = Collections.synchronizedList(new ArrayList<>());
 
 	volatile int logins;
 
@@ -119,7 +125,24 @@ class FakeMailServer implements AutoCloseable {
 	}
 
 	Mail receive(String raw) {
-		return boxes.get("INBOX").add(raw.replace("\r\n", "\n").replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8));
+		return receive(raw.replace("\r\n", "\n").replace("\n", "\r\n").getBytes(StandardCharsets.UTF_8));
+	}
+
+	private Mail receive(byte[] raw) {
+		Mail mail = boxes.get("INBOX").add(raw);
+		for (OutputStream out : List.copyOf(idlers)) {
+			try {
+				send(out, "* " + boxes.get("INBOX").mails.size() + " EXISTS");
+			}
+			catch (IOException e) {
+				idlers.remove(out);
+			}
+		}
+		return mail;
+	}
+
+	int idling() {
+		return idlers.size();
 	}
 
 	void dropConnections() throws IOException {
@@ -214,6 +237,9 @@ class FakeMailServer implements AutoCloseable {
 					data.write(((l.startsWith(".") ? l.substring(1) : l) + "\r\n").getBytes(StandardCharsets.ISO_8859_1));
 				}
 				deliveries.add(new Delivery(from, List.copyOf(to), data.toByteArray()));
+				if (to.contains(from)) {
+					receive(data.toByteArray());
+				}
 				send(out, "250 queued");
 			}
 			else if (upper.equals("QUIT")) {
@@ -234,12 +260,32 @@ class FakeMailServer implements AutoCloseable {
 	// ---- IMAP
 
 	private void serveImap(InputStream in, OutputStream out) throws Exception {
+		silent = false;
 		send(out, "* OK fake");
 		Box box = null;
 		for (List<String> t = readCommand(in, out); t != null; t = readCommand(in, out)) {
 			commands++;
 			String tag = t.get(0);
 			String command = t.get(1).toUpperCase(Locale.ROOT);
+			if (command.equals("IDLE")) {
+				send(out, "+ idling");
+				idlers.add(out);
+				String line;
+				try {
+					line = readLine(in);
+				}
+				finally {
+					idlers.remove(out);
+				}
+				if (line == null) {
+					return;
+				}
+				while (silent) {
+					Thread.sleep(10);
+				}
+				send(out, tag + " OK done");
+				continue;
+			}
 			List<String> args = new ArrayList<>(t.subList(2, t.size()));
 			boolean byUid = command.equals("UID");
 			if (byUid) {

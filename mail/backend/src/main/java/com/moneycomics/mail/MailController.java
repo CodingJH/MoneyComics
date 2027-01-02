@@ -1,5 +1,6 @@
 package com.moneycomics.mail;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
@@ -13,6 +14,7 @@ import jakarta.mail.Flags.Flag;
 import jakarta.mail.MessagingException;
 import jakarta.mail.SendFailedException;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /** 계정은 설정에 적힌 순서(0부터)로 가리킨다. */
 @RestController
@@ -65,14 +68,17 @@ class MailController {
 
 	private final ImapConnections connections;
 
+	private final MailWatcher watcher;
+
 	private final DomainChecker domainChecker;
 
 	MailController(MailProperties properties, Mailbox mailbox, MailSender sender, ImapConnections connections,
-			DomainChecker domainChecker) {
+			MailWatcher watcher, DomainChecker domainChecker) {
 		this.accounts = properties.accounts();
 		this.mailbox = mailbox;
 		this.sender = sender;
 		this.connections = connections;
+		this.watcher = watcher;
 		this.domainChecker = domainChecker;
 	}
 
@@ -84,6 +90,14 @@ class MailController {
 	@PostMapping("/{id}/login")
 	void login(@PathVariable int id) throws Exception {
 		connections.retry(account(id));
+	}
+
+	/** 새 메일이 오면 알려 주는 연결. 화면이 열려 있는 동안 계속 이어진다. */
+	@GetMapping("/{id}/events")
+	SseEmitter events(@PathVariable int id, HttpServletResponse response) throws IOException {
+		// 중간에서 압축하느라 소식을 모아 두지 않게 한다.
+		response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store, no-transform");
+		return watcher.subscribe(account(id));
 	}
 
 	@GetMapping("/{id}/folders")

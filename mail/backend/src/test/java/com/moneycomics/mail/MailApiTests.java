@@ -68,7 +68,7 @@ class MailApiTests {
 
 	@BeforeEach
 	void refill() {
-		server.capabilities = "IMAP4rev1 MOVE UIDPLUS";
+		server.capabilities = "IMAP4rev1 MOVE UIDPLUS IDLE";
 		server.deliveries.clear();
 		server.boxes.values().forEach(box -> {
 			box.mails.clear();
@@ -179,7 +179,7 @@ class MailApiTests {
 		assertThat(server.boxes.get("Trash").mails).hasSize(1);
 		assertThat(server.boxes.get("INBOX").mails).hasSize(38);
 		list("").andExpect(jsonPath("$.total").value(36));
-		server.capabilities = "IMAP4rev1 MOVE UIDPLUS";
+		server.capabilities = "IMAP4rev1 MOVE UIDPLUS IDLE";
 		server.dropConnections();
 	}
 
