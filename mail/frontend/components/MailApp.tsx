@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { type Account, type Folder, type Role, ApiError, api, query } from "@/lib/api";
-import { useLoad } from "@/lib/useLoad";
+import { type Account, type Folder, type Role, ApiError, api } from "@/lib/api";
+import { listPath, preload, useLoad } from "@/lib/useLoad";
 import Composer, { type Draft } from "./Composer";
 import DomainCheck from "./DomainCheck";
 import LoginError from "./LoginError";
@@ -17,6 +17,8 @@ const ICONS: Record<Role, typeof InboxIcon> = {
   INBOX: InboxIcon, SENT: SentIcon, DRAFTS: DraftIcon, JUNK: JunkIcon, TRASH: TrashIcon, OTHER: FolderIcon,
 };
 const REFRESH_MS = 60_000;
+const PRELOAD_DELAY_MS = 1_500;
+const PRELOADED: Role[] = ["INBOX", "SENT", "JUNK", "TRASH", "DRAFTS"];
 
 /** 지금 보는 편지함과 메일은 주소창에 남겨, 뒤로 가기와 새로 고침이 그대로 되게 한다. */
 function go(values: Record<string, string>) {
@@ -34,7 +36,7 @@ export default function MailApp() {
   const accounts = useLoad<Account[]>("/api/accounts");
   const account = accounts.data?.find((a) => String(a.id) === (params.get("a") ?? "0")) ?? accounts.data?.[0];
   const base = account ? `/api/accounts/${account.id}` : null;
-  const folders = useLoad<Folder[]>(base && `${base}/folders`, tick);
+  const folders = useLoad<Folder[]>(base && `${base}/folders`, tick, "stale");
   const loginLocked = folders.login?.locked ?? false;
 
   const folderId = params.get("folder") ?? "INBOX";
@@ -52,6 +54,27 @@ export default function MailApp() {
     const timer = setInterval(() => document.visibilityState === "visible" && refresh(), REFRESH_MS);
     return () => clearInterval(timer);
   }, [refresh, loginLocked]);
+
+  // 지금 보는 화면을 먼저 받은 뒤, 나머지 편지함을 하나씩 미리 받아 둔다.
+  const ids = PRELOADED.flatMap((role) => folders.data?.filter((f) => f.role === role).map((f) => f.id) ?? []).join("\n");
+  useEffect(() => {
+    if (!base || !ids || loginLocked) return;
+    let stopped = false;
+    const timer = setTimeout(async () => {
+      try {
+        for (const id of ids.split("\n")) {
+          if (stopped) return;
+          await preload(listPath(base, id));
+        }
+      } catch {
+        // 미리 받지 못해도 편지함을 열 때 다시 받는다.
+      }
+    }, PRELOAD_DELAY_MS);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [base, ids, loginLocked]);
 
   useEffect(() => {
     if (!notice) return;
@@ -148,7 +171,7 @@ export default function MailApp() {
             folderId={folderId}
             title={folder?.label ?? "받은편지함"}
             role={folder?.role ?? "OTHER"}
-            path={`${base}/messages?${query({ folder: folderId, q, page })}`}
+            path={listPath(base, folderId, q, page)}
             q={q}
             tick={tick}
             onOpen={(id) => go({ ...listParams, uid: String(id) })}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type MessagePage, type Role, postJson } from "@/lib/api";
 import { displayName, fullDate, shortDate } from "@/lib/format";
-import { useLoad } from "@/lib/useLoad";
+import { patchCached, preloadDetails, useLoad } from "@/lib/useLoad";
 import { BackIcon, ClipIcon, NextIcon, RefreshIcon, StarIcon } from "./icons";
 import styles from "./MessageList.module.css";
 
@@ -22,9 +22,16 @@ type Props = {
 };
 
 export default function MessageList({ base, folderId, title, role, path, q, tick, onOpen, onPage, onChanged, onNotice }: Props) {
-  const { data, error, loading } = useLoad<MessagePage>(path, tick);
+  const { data, error, loading } = useLoad<MessagePage>(path, tick, "stale");
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [busy, setBusy] = useState(false);
+
+  // 누르자마자 열리도록 위쪽 메일의 본문을 미리 받는다. 못 받아도 열 때 다시 받는다.
+  useEffect(() => {
+    if (!data) return;
+    const timer = setTimeout(() => preloadDetails(base, folderId, data.items).catch(() => {}), 300);
+    return () => clearTimeout(timer);
+  }, [data, base, folderId]);
 
   const items = data?.items ?? [];
   const uids = items.filter((m) => selected.has(m.uid)).map((m) => m.uid);
@@ -35,6 +42,8 @@ export default function MessageList({ base, folderId, title, role, path, q, tick
     setBusy(true);
     try {
       await postJson(`${base}/messages/${action}`, { folder: folderId, uids: targets });
+      const change = action.startsWith("seen") ? { seen: action.endsWith("true") } : action.startsWith("flagged") ? { flagged: action.endsWith("true") } : null;
+      targets.forEach((uid) => patchCached(base, folderId, uid, change));
       if (done) onNotice(done);
       if (targets === uids) setSelected(new Set());
       onChanged();

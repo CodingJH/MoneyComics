@@ -55,6 +55,8 @@ class MailController {
 
 	private static final Set<Role> MOVABLE = Set.of(Role.INBOX, Role.JUNK, Role.TRASH);
 
+	private static final int MAX_PRELOAD = 10;
+
 	private final List<Account> accounts;
 
 	private final Mailbox mailbox;
@@ -93,6 +95,15 @@ class MailController {
 	Mailbox.Page messages(@PathVariable int id, @RequestParam(defaultValue = "INBOX") String folder,
 			@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "1") int page) throws Exception {
 		return mailbox.messages(account(id), folder, q, page);
+	}
+
+	@GetMapping("/{id}/messages/small")
+	List<Mailbox.Detail> smallMessages(@PathVariable int id, @RequestParam String folder, @RequestParam List<Long> uids)
+			throws Exception {
+		if (uids.size() > MAX_PRELOAD) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		}
+		return mailbox.smallMessages(account(id), folder, uids);
 	}
 
 	@GetMapping("/{id}/messages/{uid}")

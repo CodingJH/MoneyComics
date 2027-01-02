@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Account, type Detail, type Person, type Role, postJson, query } from "@/lib/api";
 import { fullDate, personInput, personText } from "@/lib/format";
-import { useLoad } from "@/lib/useLoad";
+import { detailPath, patchCached, useLoad } from "@/lib/useLoad";
 import type { Draft } from "./Composer";
 import { BackIcon, ClipIcon } from "./icons";
 import styles from "./Reader.module.css";
@@ -21,7 +21,7 @@ type Props = {
 };
 
 export default function Reader({ base, account, folderId, role, uid, onBack, onChanged, onCompose, onNotice }: Props) {
-  const { data, error, loading } = useLoad<Detail>(`${base}/messages/${uid}?${query({ folder: folderId })}`);
+  const { data, error, loading } = useLoad<Detail>(detailPath(base, folderId, uid), 0, "forever");
   const [images, setImages] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -29,13 +29,17 @@ export default function Reader({ base, account, folderId, role, uid, onBack, onC
   useEffect(() => {
     if (!unread) return;
     // 읽음 표시는 실패해도 메일을 읽는 데 지장이 없다.
-    postJson(`${base}/messages/seen?value=true`, { folder: folderId, uids: [uid] }).then(onChanged, () => {});
+    postJson(`${base}/messages/seen?value=true`, { folder: folderId, uids: [uid] }).then(() => {
+      patchCached(base, folderId, uid, { seen: true });
+      onChanged();
+    }, () => {});
   }, [unread, base, folderId, uid, onChanged]);
 
   async function act(action: string, done: string) {
     setBusy(true);
     try {
       await postJson(`${base}/messages/${action}`, { folder: folderId, uids: [uid] });
+      patchCached(base, folderId, uid, null);
       onNotice(done);
       onChanged();
       onBack();

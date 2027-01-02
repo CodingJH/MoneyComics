@@ -1,26 +1,106 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiError, type LoginState, api } from "./api";
+import { ApiError, type Detail, type LoginState, type MessagePage, type Summary, api, query } from "./api";
 
 type State<T> = { path: string | null; data?: T; error?: string; login?: LoginState };
 
-/** path를 읽는다. tick이 바뀌면 보던 내용을 둔 채 다시 읽는다. path가 null이면 읽지 않는다. */
-export function useLoad<T>(path: string | null, tick = 0) {
+/** 한 번 받은 목록과 메일. 다시 열면 기다리지 않고 이것부터 보여 준다. 브라우저 탭의 메모리에만 있다. */
+const cache = new Map<string, unknown>();
+const MAX_CACHED = 200;
+const PRELOAD_DETAILS = 10;
+/** 커서 미리 받지 않는 메일. 다시 물어보지 않게 적어 둔다. */
+const skipped = new Set<string>();
+
+function remember(path: string, data: unknown) {
+  cache.delete(path);
+  cache.set(path, data);
+  if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
+}
+
+export const listPath = (base: string, folder: string, q = "", page = 1) => `${base}/messages?${query({ folder, q, page })}`;
+
+/** 아직 보지 않은 편지함의 첫 페이지를 미리 받아 둔다. */
+export async function preload(path: string) {
+  if (!cache.has(path)) remember(path, await api(path));
+}
+
+export const detailPath = (base: string, folder: string, uid: number) => `${base}/messages/${uid}?${query({ folder })}`;
+
+/** 목록 위쪽 메일의 본문을 한꺼번에 미리 받아 둔다. 이미 받은 메일은 읽음 같은 표시만 목록에 맞춘다. */
+export async function preloadDetails(base: string, folder: string, items: Summary[]) {
+  for (const item of items) {
+    const path = detailPath(base, folder, item.uid);
+    const detail = cache.get(path) as Detail | undefined;
+    if (detail) cache.set(path, { ...detail, summary: item });
+  }
+  const paths = new Map(items.slice(0, PRELOAD_DETAILS).map((m) => [m.uid, detailPath(base, folder, m.uid)]));
+  const wanted = [...paths].filter(([, path]) => !cache.has(path) && !skipped.has(path));
+  if (!wanted.length) return;
+  const details = await api<Detail[]>(`${base}/messages/small?${query({ folder, uids: wanted.map(([uid]) => uid).join(",") })}`);
+  for (const detail of details) {
+    const path = paths.get(detail.summary.uid);
+    if (path && !cache.has(path)) remember(path, detail);
+  }
+  for (const [, path] of wanted) if (!cache.has(path)) skipped.add(path);
+}
+
+/** 메일을 읽거나 옮긴 결과를 기억해 둔 목록에도 반영한다. change가 null이면 뺀다. */
+export function patchCached(base: string, folder: string, uid: number, change: Partial<Summary> | null) {
+  const path = detailPath(base, folder, uid);
+  const detail = cache.get(path) as Detail | undefined;
+  if (!change) cache.delete(path);
+  else if (detail) cache.set(path, { ...detail, summary: { ...detail.summary, ...change } });
+  for (const [path, value] of cache) {
+    if (!path.startsWith(`${base}/messages?${query({ folder })}&`)) continue;
+    const list = value as MessagePage;
+    if (!list.items.some((m) => m.uid === uid)) continue;
+    cache.set(path, change
+      ? { ...list, items: list.items.map((m) => (m.uid === uid ? { ...m, ...change } : m)) }
+      : { ...list, total: list.total - 1, items: list.items.filter((m) => m.uid !== uid) });
+  }
+}
+
+/**
+ * path를 읽는다. tick이 바뀌면 보던 내용을 둔 채 다시 읽는다. path가 null이면 읽지 않는다.
+ * keep이 "stale"이면 기억해 둔 내용을 먼저 보여 주고 새로 받는다. "forever"면 내용이 바뀌지 않는 것이라 다시 받지 않는다.
+ */
+export function useLoad<T>(path: string | null, tick = 0, keep?: "stale" | "forever") {
   const [state, setState] = useState<State<T>>({ path: null });
+  const cached = keep && path ? (cache.get(path) as T | undefined) : undefined;
 
   useEffect(() => {
     if (!path) return;
+    if (keep === "forever" && cache.has(path)) {
+      setState({ path, data: cache.get(path) as T });
+      return;
+    }
     const controller = new AbortController();
     api<T>(path, { signal: controller.signal }).then(
-      (data) => setState({ path, data }),
+      (data) => {
+        if (controller.signal.aborted) return;
+        if (keep) remember(path, data);
+        setState({ path, data });
+      },
       (e: Error) => {
-        if (!controller.signal.aborted) setState((old) => ({ path, data: old.path === path ? old.data : undefined, error: e.message, login: e instanceof ApiError ? e.login : undefined }));
+        if (controller.signal.aborted) return;
+        setState((old) => ({
+          path,
+          data: old.path === path && old.data ? old.data : keep ? (cache.get(path) as T | undefined) : undefined,
+          error: e.message,
+          login: e instanceof ApiError ? e.login : undefined,
+        }));
       },
     );
     return () => controller.abort();
-  }, [path, tick]);
+  }, [path, tick, keep]);
 
   const current = state.path === path;
-  return { data: current ? state.data : undefined, error: current ? state.error : undefined, login: current ? state.login : undefined, loading: path !== null && !current };
+  const data = current ? state.data : cached;
+  return {
+    data,
+    error: current ? state.error : undefined,
+    login: current ? state.login : undefined,
+    loading: path !== null && !current && data === undefined,
+  };
 }

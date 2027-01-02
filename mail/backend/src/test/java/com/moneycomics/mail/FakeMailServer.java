@@ -87,6 +87,9 @@ class FakeMailServer implements AutoCloseable {
 
 	volatile int logins;
 
+	/** 지금까지 받은 IMAP 명령 수. 먼 서버에서는 이 수가 곧 기다리는 시간이다. */
+	volatile int commands;
+
 	volatile String password = PASSWORD;
 
 	private final List<Socket> sockets = Collections.synchronizedList(new ArrayList<>());
@@ -234,6 +237,7 @@ class FakeMailServer implements AutoCloseable {
 		send(out, "* OK fake");
 		Box box = null;
 		for (List<String> t = readCommand(in, out); t != null; t = readCommand(in, out)) {
+			commands++;
 			String tag = t.get(0);
 			String command = t.get(1).toUpperCase(Locale.ROOT);
 			List<String> args = new ArrayList<>(t.subList(2, t.size()));
@@ -258,6 +262,10 @@ class FakeMailServer implements AutoCloseable {
 					}
 					case "SELECT", "EXAMINE" -> {
 						box = boxes.get(args.get(0));
+						if (box == null) {
+							done = "NO no such folder";
+							break;
+						}
 						send(out, "* " + box.mails.size() + " EXISTS");
 						send(out, "* 0 RECENT");
 						send(out, "* FLAGS (\\Seen \\Answered \\Flagged \\Deleted \\Draft)");

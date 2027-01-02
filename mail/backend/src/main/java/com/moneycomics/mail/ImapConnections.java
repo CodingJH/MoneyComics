@@ -1,5 +1,7 @@
 package com.moneycomics.mail;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.InstantSource;
 import java.util.Map;
 import java.util.Objects;
@@ -10,9 +12,7 @@ import com.moneycomics.mail.MailProperties.Server;
 
 import jakarta.annotation.PreDestroy;
 import jakarta.mail.AuthenticationFailedException;
-import jakarta.mail.FolderClosedException;
 import jakarta.mail.MessagingException;
-import jakarta.mail.StoreClosedException;
 import org.eclipse.angus.mail.imap.IMAPStore;
 
 import org.springframework.stereotype.Component;
@@ -27,11 +27,16 @@ class ImapConnections {
 		T run(IMAPStore store) throws Exception;
 	}
 
+	/** 방금 쓴 연결은 살아 있다고 보고 확인을 생략한다. 먼 서버는 확인 한 번에도 0.2초쯤 걸린다. */
+	private static final Duration TRUSTED = Duration.ofSeconds(30);
+
 	private static final class Slot {
 
 		private final LoginGuard guard;
 
 		private IMAPStore store;
+
+		private Instant lastUsed = Instant.MIN;
 
 		private Slot(LoginGuard guard) {
 			this.guard = guard;
@@ -54,12 +59,18 @@ class ImapConnections {
 		this.clock = clock;
 	}
 
-	/** 여러 번 실행해도 결과가 같은 작업용. 도중에 연결이 끊기면 다시 연결해 한 번 더 한다. */
+	/** 여러 번 실행해도 결과가 같은 작업용. 방금 쓴 연결로 바로 해 보고, 안 되면 연결을 확인한 뒤 한 번 더 한다. */
 	<T> T read(Account account, Action<T> action) throws Exception {
-		try {
-			return write(account, action);
-		}
-		catch (FolderClosedException | StoreClosedException e) {
+		Slot slot = slot(account);
+		synchronized (slot) {
+			if (slot.store != null && clock.instant().isBefore(slot.lastUsed.plus(TRUSTED))) {
+				try {
+					return run(slot, action);
+				}
+				catch (MessagingException e) {
+					// 그사이 연결이 끊겼을 수 있다. 아래에서 연결을 확인하고 다시 한다.
+				}
+			}
 			return write(account, action);
 		}
 	}
@@ -71,8 +82,14 @@ class ImapConnections {
 				slot.guard.beforeLogin();
 				login(slot, account);
 			}
-			return action.run(slot.store);
+			return run(slot, action);
 		}
+	}
+
+	private <T> T run(Slot slot, Action<T> action) throws Exception {
+		T result = action.run(slot.store);
+		slot.lastUsed = clock.instant();
+		return result;
 	}
 
 	/** 사용자가 "다시 시도"를 눌렀을 때 한 번 로그인한다. */

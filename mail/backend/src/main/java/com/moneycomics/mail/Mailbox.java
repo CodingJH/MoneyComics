@@ -20,6 +20,7 @@ import jakarta.mail.FetchProfile;
 import jakarta.mail.Flags;
 import jakarta.mail.Flags.Flag;
 import jakarta.mail.Folder;
+import jakarta.mail.FolderNotFoundException;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
 import jakarta.mail.Part;
@@ -65,6 +66,9 @@ class Mailbox {
 
 	private static final int PAGE_SIZE = 30;
 
+	/** 이보다 작은 메일은 통째로 한 번에 받는다. 먼 서버에서는 나눠 받을 때마다 0.2초씩 더 걸린다. */
+	private static final int SMALL_BYTES = 100 * 1024;
+
 	private static final SearchTerm NOT_DELETED = new FlagTerm(new Flags(Flag.DELETED), false);
 
 	private final ImapConnections connections;
@@ -98,12 +102,7 @@ class Mailbox {
 			int current = Math.max(1, page);
 			int end = (int) Math.max(0, found.length - (current - 1L) * PAGE_SIZE);
 			Message[] slice = Arrays.copyOfRange(found, Math.max(0, end - PAGE_SIZE), end);
-			FetchProfile profile = new FetchProfile();
-			profile.add(FetchProfile.Item.ENVELOPE);
-			profile.add(FetchProfile.Item.FLAGS);
-			profile.add(FetchProfile.Item.CONTENT_INFO);
-			profile.add(UIDFolder.FetchProfileItem.UID);
-			folder.fetch(slice, profile);
+			folder.fetch(slice, listProfile());
 			List<Summary> items = new ArrayList<>();
 			for (Message message : slice) {
 				items.add(summary(folder, message));
@@ -115,12 +114,51 @@ class Mailbox {
 
 	Detail message(Account account, String folderId, long uid) throws Exception {
 		return connections.read(account, store -> inFolder(store, folderId, Folder.READ_ONLY, folder -> {
-			Message message = find(folder, uid);
-			Body body = MessageParser.parse(message);
-			return new Detail(summary(folder, message),
-					MessageParser.people(message.getRecipients(Message.RecipientType.CC)),
-					MessageParser.people(message.getReplyTo()), body.text(), body.html(), body.attachments());
+			return details(folder, new Message[] { find(folder, uid) }, true).getFirst();
 		}));
+	}
+
+	/** 화면이 미리 받아 둘 메일들. 없는 메일과 큰 메일은 빼고 돌려준다. 읽음 표시는 하지 않는다. */
+	List<Detail> smallMessages(Account account, String folderId, List<Long> uids) throws Exception {
+		return connections.read(account, store -> inFolder(store, folderId, Folder.READ_ONLY,
+				folder -> details(folder, find(folder, uids), false)));
+	}
+
+	private static List<Detail> details(IMAPFolder folder, Message[] messages, boolean includeLarge) throws Exception {
+		folder.fetch(messages, listProfile());
+		List<Message> small = new ArrayList<>();
+		List<Message> chosen = new ArrayList<>();
+		List<Summary> summaries = new ArrayList<>();
+		for (Message message : messages) {
+			boolean isSmall = message.getSize() <= SMALL_BYTES;
+			if (isSmall) {
+				small.add(message);
+			}
+			if (isSmall || includeLarge) {
+				chosen.add(message);
+				summaries.add(summary(folder, message));
+			}
+		}
+		FetchProfile whole = new FetchProfile();
+		whole.add(IMAPFolder.FetchProfileItem.MESSAGE);
+		folder.fetch(small.toArray(Message[]::new), whole);
+		List<Detail> result = new ArrayList<>();
+		for (int i = 0; i < chosen.size(); i++) {
+			Message message = chosen.get(i);
+			Body body = MessageParser.parse(message);
+			result.add(new Detail(summaries.get(i), MessageParser.people(message.getRecipients(Message.RecipientType.CC)),
+					MessageParser.people(message.getReplyTo()), body.text(), body.html(), body.attachments()));
+		}
+		return result;
+	}
+
+	private static FetchProfile listProfile() {
+		FetchProfile profile = new FetchProfile();
+		profile.add(FetchProfile.Item.ENVELOPE);
+		profile.add(FetchProfile.Item.FLAGS);
+		profile.add(FetchProfile.Item.CONTENT_INFO);
+		profile.add(UIDFolder.FetchProfileItem.UID);
+		return profile;
 	}
 
 	Download attachment(Account account, String folderId, long uid, int index) throws Exception {
@@ -247,10 +285,12 @@ class Mailbox {
 
 	private static <T> T inFolder(IMAPStore store, String id, int mode, FolderAction<T> action) throws Exception {
 		IMAPFolder folder = (IMAPFolder) store.getFolder(id);
-		if (!folder.exists()) {
+		try {
+			folder.open(mode);
+		}
+		catch (FolderNotFoundException e) {
 			throw notFound();
 		}
-		folder.open(mode);
 		try {
 			return action.run(folder);
 		}

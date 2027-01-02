@@ -122,7 +122,7 @@ class LoginGuardTests {
 	}
 
 	private State read() {
-		return catchThrowableOfType(LoginFailedException.class, () -> connections.read(account, store -> null)).state;
+		return catchThrowableOfType(LoginFailedException.class, () -> connections.read(account, store -> store.getDefaultFolder().list("*"))).state;
 	}
 
 	private State retry() {

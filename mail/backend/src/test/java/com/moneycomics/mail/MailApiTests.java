@@ -97,6 +97,12 @@ class MailApiTests {
 	}
 
 	@Test
+	void unknownFolderIsNotFound() throws Exception {
+		mvc.perform(get("/api/accounts/0/messages").param("folder", "Nowhere")).andExpect(status().isNotFound());
+		list("").andExpect(jsonPath("$.total").value(38));
+	}
+
+	@Test
 	void searchFindsKoreanInSubjectSenderAndBody() throws Exception {
 		list("계약서").andExpect(jsonPath("$.total").value(1));
 		list("김철수").andExpect(jsonPath("$.items[0].uid").value(36));
@@ -109,6 +115,25 @@ class MailApiTests {
 				.andExpect(jsonPath("$.text", containsString("뷁 글자도 보입니다.")))
 				.andExpect(jsonPath("$.summary.seen").value(false));
 		assertThat(server.boxes.get("INBOX").mails.get(35).flags).isEmpty();
+	}
+
+	@Test
+	void preloadsSmallMessagesWithoutMarkingThemRead() throws Exception {
+		server.receive("From: big@example.com\r\nSubject: big\r\nMessage-ID: <big@example.com>\r\n\r\n" + "0123456789\r\n".repeat(12_000));
+		list("");
+		int before = server.commands;
+		mvc.perform(get("/api/accounts/0/messages/small").param("folder", "INBOX").param("uids", "36", "37", "38", "39", "999"))
+				.andExpect(status().isOk()).andExpect(jsonPath("$[*].summary.uid", contains(36, 37, 38)))
+				.andExpect(jsonPath("$[0].text", containsString("뷁 글자도 보입니다.")))
+				.andExpect(jsonPath("$[1].attachments[0].contentId").value("logo@x"))
+				.andExpect(jsonPath("$[2].attachments[0].name").value("계약서.pdf"));
+		assertThat(server.commands - before).isLessThanOrEqualTo(5);
+		assertThat(server.boxes.get("INBOX").mails).filteredOn(m -> m.uid >= 36).allMatch(m -> m.flags.isEmpty());
+
+		mvc.perform(get("/api/accounts/0/messages/39").param("folder", "INBOX")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.text", containsString("0123456789")));
+		mvc.perform(get("/api/accounts/0/messages/small").param("folder", "INBOX").param("uids", "1,2,3,4,5,6,7,8,9,10,11"))
+				.andExpect(status().isBadRequest());
 	}
 
 	@Test
